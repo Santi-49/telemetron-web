@@ -1,0 +1,35 @@
+.flash-messages {
+    display: flex;
+    flex-direction: column;
+    /* Use gap for spacing, transitions on margin can be tricky */
+    gap: 10px;
+    /* Add perspective for potential 3D transforms if needed, optional */
+    /* perspective: 1000px; */
+}
+
+.flash-alert {
+    /* Explicit initial values for transitioned properties */
+    opacity: 1;
+    max-height: 100px; /* Estimate max height, adjust if needed */
+    margin: 0; /* Remove margin if using gap */
+    padding: 1rem; /* Example padding */
+    border-width: 1px; /* Example border */
+    border-style: solid;
+    overflow: hidden;
+    transform: translateY(0);
+    /* Transition all properties needed for collapse */
+    transition: opacity 0.4s ease-out, max-height 0.4s ease-in, padding 0.4s ease-in, border-width 0.4s ease-in, transform 0.4s ease-out;
+    /* Ensure box-sizing is consistent if padding/border are involved */
+    box-sizing: border-box;
+}
+
+.flash-alert.fade-out {
+    opacity: 0;
+    /* Collapse the element smoothly */
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-width: 0;
+    /* Optional: slight transform during fade */
+    /* transform: translateY(-5px) scale(0.95); */
+}

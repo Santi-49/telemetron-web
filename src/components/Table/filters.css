@@ -1,0 +1,13 @@
+.whide-dropdown {
+    width: 100%; /* Make it as wide as the parent */
+  }
+
+.dropdown-menu {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.mselected {
+    background-color: #007bff !important;
+    color: white !important;
+}

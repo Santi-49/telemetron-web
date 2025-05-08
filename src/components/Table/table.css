@@ -1,0 +1,27 @@
+.clickable-row {
+  cursor: pointer;
+}
+
+.clickable-row:hover {
+color: #ffffff;
+transform: scale(1.001); 
+transition: all 0.3s ease; 
+box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
+border-radius: 5px;
+}
+
+
+.skeleton-cell {
+  height: 1.2rem;
+  width: 100%;
+  border-radius: 4px;
+}
+
+
+.filter-icon {
+  transition: all 0.3s ease;
+}
+
+.filter-icon:hover {
+  content: url('/ima/filter_off.svg');
+}

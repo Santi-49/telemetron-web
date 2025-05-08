@@ -1,0 +1,235 @@
+h1 {
+  font-size: 3em;
+  margin: 10px;
+  font-weight: bold;
+  padding: 1px;
+}
+
+h2 {
+  font-size: 1.5em;
+  margin: 10px;
+  font-weight: bold;
+  padding: 0;
+}
+
+p {
+  font-size: 1.1em;
+  margin: 0;
+  padding: 10px;
+}
+
+a {
+  text-decoration: none;
+  color: black;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 30px;
+  padding-top: 30px;
+}
+
+
+
+.flash-messages {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  width: 300px;
+  z-index: 1000;
+}
+
+body {
+  overflow-x: hidden;
+  /* Prevent horizontal scrolling */
+}
+
+div.not-there {
+  padding: 0px;
+  margin: 0px;
+  height: 100%;
+  width: 100%;
+}
+
+.content {
+  width: 100%;
+  height: 100vh;
+  padding: 30px;
+  padding-top: 0px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.title {
+  font-size: 3em;
+  font-family: 'Ubuntu', sans-serif;
+}
+
+
+.options-horizontal {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* Colors */
+
+:root {
+  --primary-col: rgb(255, 255, 255);
+  --secondary-col: #f1f1f1;
+  --contrast-col1: #333;
+  --contrast-col2: #212529;
+  --contrast-col: black;
+  --skeleton-base-color: #e0e0e0;
+  --skeleton-highlight-color: #f0f0f0;
+}
+
+[data-bs-theme="dark"] {
+  --primary-col: #212529; 
+  --secondary-col: #333; 
+  --contrast-col1: #f1f1f1;
+  --contrast-col2: #ffffff;
+  --contrast-col: white;
+  --skeleton-base-color: #444;
+  --skeleton-highlight-color: #555;
+}
+
+.same-color {
+  filter: invert(0) ;
+}
+
+[data-bs-theme="dark"] .same-color {
+    filter: invert(1) ;
+}
+
+.inv-color {
+  filter: invert(1) ;
+}
+
+[data-bs-theme="dark"] .inv-color {
+    filter: invert(0) ;
+}
+
+.change-hover-color:hover {
+  filter: invert(0.5) ;
+}
+
+/* Loading */
+
+.loading {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base-color) 25%,
+    var(--skeleton-highlight-color) 50%,
+    var(--skeleton-base-color) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-loading {
+  0% {
+      background-position: 200% 0;
+  }
+  100% {
+      background-position: -200% 0;
+  }
+}
+
+/* Sidebar styles */
+
+.horizontal {
+  display: flex;
+}
+
+#left {
+  float: left;
+  width: 30%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background-color: white;
+}
+
+#left img {
+  width: 200px;
+  height: auto;
+  margin: auto;
+}
+
+@media (max-width: 700px) {
+  #left {
+    display: none;
+  }
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  height: auto;
+  width: 100%;
+}
+
+.h-center {
+  margin-top:auto;
+  margin-bottom:auto;
+}
+
+.v-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.a-center {
+  margin: auto;
+}
+
+.text-color {
+  color: var(--contrast-col);
+}
+
+.fixed-header {
+  position: sticky;
+  top: 0;
+  background-color: var(--primary-col);
+  z-index: 500;
+}
+
+.login-footer {
+  width: 100%;
+  text-align: center;
+  padding-bottom: 20px;
+  margin-top: auto;
+}
+
+.login-footer .policy-links {
+  color: white;
+}
+
+.login-footer a {
+  color: white;
+  text-decoration: underline;
+}
+
+.login-footer a:hover {
+  color: #cccccc;
+}
+
+.login-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+}
+
+.login-content {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}

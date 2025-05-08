@@ -1,0 +1,59 @@
+import Buble_Element from "components/Buble_Element/Buble_Element";
+import { useEffect } from "react";
+import ProtectedComponent from "components/Auth/ProtectedComponent.jsx";
+
+
+export default function Settings({ toggleTheme }) {
+  useEffect(() => {
+    document.title = "Settings";
+  }, []);
+
+  return (
+    <div>
+      <header>
+        <h1>Settings</h1>
+      </header>
+
+      <h2>Account</h2>
+      <div className="buble-container">
+        <Buble_Element
+          title="Change Password"
+          text="This option allows you tho change the password given the old one."
+          ima_src="ima/password.svg"
+          route="/settings/change-password"
+        />
+        <Buble_Element
+          title="Edit Details"
+          text="This option allows you tho change the details of the account such as name, email, etc."
+          ima_src="ima/edit.svg"
+          route="/settings/edit-details"
+        />
+      </div>
+      <h2>App</h2>
+      <div className="buble-container">
+        <Buble_Element
+          title="Change Theme"
+          text="This option allows you tho change the theme of the application from light to dark."
+          ima_src="ima/theme.svg"
+          onClick={toggleTheme}
+        />
+        < ProtectedComponent requiredAuthLevel={3}>
+          <Buble_Element
+            title="Manage Users"
+            text="This option allows you to manage the users of the application."
+            ima_src="ima/users.svg"
+            route="/settings/users"
+          />
+        </ProtectedComponent>
+        < ProtectedComponent requiredAuthLevel={4}>
+        <Buble_Element
+          title="See Logs"
+          text="This option allows you to see the logs of the application."
+          ima_src="ima/logs.svg"
+          route="/settings/logs"
+        />
+        </ProtectedComponent>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,196 @@
+import React, {
+  useState,
+  useEffect,
+  useContext,
+  useMemo,
+  useCallback,
+} from "react";
+import "./table.css";
+import PopUp from "../PopUp/PopUp";
+import Filter from "./Filters";
+import { MessageContext } from "../FlashMessages/MessageContext.jsx";
+
+export default function Table({
+  headers,
+  cols,
+  rows,
+  onRowClick,
+  onDelete,
+  isLoading,
+  loading_length = 5,
+  filter_types,
+}) {
+  const [displayRows, setDisplayRows] = useState(rows || []);
+  const [showFilter, setShowFilter] = useState(null);
+  const [filters, setFilters] = useState(filter_types || {});
+  const { addMessage } = useContext(MessageContext);
+  const [showClear, setShowClear] = useState(false);
+
+  // Set loading cursor
+  useEffect(() => {
+    document.body.style.cursor = isLoading ? "wait" : "default";
+    return () => {
+      document.body.style.cursor = "default";
+    };
+  }, [isLoading]);
+
+  // Update display rows when source rows change
+  useEffect(() => {
+    if (!isLoading && rows) {
+      setDisplayRows(rows);
+    }
+  }, [rows, isLoading]);
+
+  // Track if any filters are active
+  useEffect(() => {
+    setShowClear(Object.values(filters).some((filter) => filter.value));
+  }, [filters]);
+
+  // Memoize handlers to prevent unnecessary re-renders
+  const handleClick = useCallback(
+    (row) => {
+      if (onRowClick) {
+        onRowClick(row);
+      }
+    },
+    [onRowClick]
+  );
+
+  const handleDelete = useCallback(
+    (row) => {
+      if (onDelete) {
+        onDelete(row);
+      }
+    },
+    [onDelete]
+  );
+
+  const handleFilter = useCallback((col, index) => {
+    return () => {
+      setShowFilter({ col, index });
+    };
+  }, []);
+
+  const handleClearFilters = useCallback(() => {
+    const copyFilters = { ...filters };
+    Object.keys(copyFilters).forEach((key) => {
+      if (copyFilters[key].value) {
+        delete copyFilters[key].value;
+      }
+    });
+    setFilters(copyFilters);
+    addMessage({ type: "success", text: "Filters cleared" });
+  }, [filters, addMessage]);
+
+  const handleClearFilter = useCallback(
+    (col) => {
+      const copyFilters = { ...filters };
+      if (copyFilters[col].value) {
+        delete copyFilters[col].value;
+        setFilters(copyFilters);
+      }
+    },
+    [filters]
+  );
+
+  // Memoize skeleton rows to prevent re-creation during renders
+  const skeletonRows = useMemo(() => {
+    if (!isLoading) return [];
+    return Array.from({ length: loading_length }).map((_, index) => (
+      <tr key={`skeleton-${index}`}>
+        {Array.from({ length: headers.length + (onDelete ? 1 : 0) }).map(
+          (_, cellIndex) => (
+            <td key={`skeleton-cell-${index}-${cellIndex}`}>
+              <div className="skeleton-cell loading"></div>
+            </td>
+          )
+        )}
+      </tr>
+    ));
+  }, [isLoading, loading_length, headers.length, onDelete]);
+
+  return (
+    <>
+      <Filter
+        showFilter={showFilter}
+        setShowFilter={setShowFilter}
+        filters={filters}
+        setFilters={setFilters}
+        data={rows}
+        setData={setDisplayRows}
+      />
+
+      {showClear && (
+        <button className="btn btn-secondary mb-4" onClick={handleClearFilters}>
+          <img
+            src="/ima/filter_off.svg"
+            alt="Filter Off"
+            className="inv-color me-2"
+          />
+          Clear All Filters
+        </button>
+      )}
+
+      <table className="table">
+        <thead>
+          <tr>
+            {headers.map((col, index) => (
+              <th
+                key={`header-${index}`}
+                scope="col"
+                style={filters[cols[index]] ? { cursor: "pointer" } : {}}
+              >
+                <span
+                  onClick={
+                    filters[cols[index]]
+                      ? handleFilter(cols[index], index)
+                      : undefined
+                  }
+                >
+                  {col}
+                </span>
+                {filters[cols[index]] && filters[cols[index]].value && (
+                  <img
+                    src="/ima/filter.svg"
+                    alt="Filter On"
+                    className="inv-color ms-1 filter-icon"
+                    onClick={() => handleClearFilter(cols[index])}
+                  />
+                )}
+              </th>
+            ))}
+            {onDelete && <th scope="col">Delete</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {isLoading
+            ? skeletonRows
+            : displayRows.map((row, rowIndex) => (
+                <tr
+                  key={`row-${rowIndex}`}
+                  onClick={() => handleClick(row)}
+                  className={onRowClick ? "clickable-row" : ""}
+                >
+                  {cols.map((col, cellIndex) => (
+                    <td key={`cell-${rowIndex}-${cellIndex}`}>{row[col]}</td>
+                  ))}
+                  {onDelete && (
+                    <td>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(row);
+                        }}
+                        className="btn btn-danger"
+                      >
+                        <img src="/ima/delete.svg" alt="Delete" />
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+        </tbody>
+      </table>
+    </>
+  );
+}

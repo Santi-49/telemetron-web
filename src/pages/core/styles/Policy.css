@@ -1,0 +1,130 @@
+/* Style for Policy Pages (Privacy and Cookie Policy) */
+
+.policy-container {
+  max-width: 1000px;
+  margin: 20px auto;
+  padding: 20px;
+  background-color: var(--bs-body-bg);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.policy-container h1 {
+  font-size: 2.2rem;
+  margin-bottom: 5px;
+  color: var(--bs-heading-color);
+}
+
+.last-updated {
+  font-style: italic;
+  color: var(--bs-secondary-color);
+  margin-bottom: 25px;
+  font-size: 0.9rem;
+}
+
+.policy-container section {
+  margin-bottom: 30px;
+}
+
+.policy-container h2 {
+  font-size: 1.5rem;
+  margin-top: 25px;
+  margin-bottom: 15px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bs-border-color);
+  color: var(--bs-heading-color);
+}
+
+.policy-container h3 {
+  font-size: 1.2rem;
+  margin-top: 20px;
+  margin-bottom: 10px;
+  color: var(--bs-heading-color);
+}
+
+.policy-container p {
+  line-height: 1.6;
+  margin-bottom: 15px;
+}
+
+.policy-container ul, .policy-container ol {
+  margin-bottom: 15px;
+  padding-left: 20px;
+}
+
+.policy-container li {
+  margin-bottom: 8px;
+  line-height: 1.6;
+}
+
+.policy-container a {
+  color: var(--bs-primary);
+  text-decoration: none;
+}
+
+.policy-container a:hover {
+  text-decoration: underline;
+}
+
+.contact-info {
+  background-color: rgba(var(--bs-secondary-bg-rgb), 0.3);
+  padding: 15px;
+  border-radius: 5px;
+  margin: 15px 0;
+}
+
+.placeholder-note {
+  background-color: rgba(var(--bs-warning-rgb), 0.15);
+  padding: 2px 4px;
+  border-radius: 3px;
+  color: var(--bs-emphasis-color);
+  font-style: italic;
+}
+
+.cookie-table, .data-usage-table {
+  width: 100%;
+  margin: 15px 0;
+  border-collapse: collapse;
+}
+
+.cookie-table th, .cookie-table td,
+.data-usage-table th, .data-usage-table td {
+  padding: 10px;
+  border: 1px solid var(--bs-border-color);
+  text-align: left;
+}
+
+.cookie-table th, .data-usage-table th {
+  background-color: rgba(var(--bs-secondary-bg-rgb), 0.5);
+}
+
+.cookie-table tr:nth-child(even),
+.data-usage-table tr:nth-child(even) {
+  background-color: rgba(var(--bs-secondary-bg-rgb), 0.2);
+}
+
+.policy-footer {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--bs-border-color);
+  font-size: 0.9rem;
+  color: var(--bs-secondary-color);
+}
+
+/* Dark mode support */
+[data-bs-theme="dark"] .placeholder-note {
+  background-color: rgba(var(--bs-warning-rgb), 0.2);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .policy-container {
+    padding: 15px;
+    margin: 15px;
+  }
+  
+  .cookie-table, .data-usage-table {
+    display: block;
+    overflow-x: auto;
+  }
+}

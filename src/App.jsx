@@ -1,0 +1,146 @@
+import React, { useContext, useState, useEffect } from "react";
+import { MessageContext } from "./components/FlashMessages/MessageContext.jsx";
+import { Routes, Route } from "react-router-dom";
+import Sidebar from "./components/Sidebar/Sidebar";
+import FlashMessages from "./components/FlashMessages/FlashMessages";
+import {
+  About,
+  Database,
+  Settings,
+  Home,
+  Privacy,
+  CookiePolicy,
+} from "./pages/core";
+import { Change_Password } from "./pages/core";
+import "./App.css";
+import Edit_Details from "./pages/core/Settings/Edit";
+import Users from "./pages/core/Settings/Manage_Users";
+import Logs from "./pages/core/Settings/Logs";
+import Login from "./pages/core/Login";
+import { setGlobalAddMessage } from "./api/api";
+import ProtectedRoute from "./components/Auth/ProtectedRoute";
+import EditUser from "./pages/core/Settings/EditUser";
+import AddUser from "./pages/core/Settings/AddUser.jsx";
+import Usage from "./pages/core/Usage/Usage.jsx";
+import { ThemeContext } from "./components/ThemeContext";
+import { CookieConsentProvider } from "./components/CookieConsent/CookieConsent";
+
+export default function App() {
+  const { theme, setTheme, toggleTheme } = useContext(ThemeContext);
+  const { messages, setMessages, addMessage } = useContext(MessageContext);
+  const [showPopup, setShowPopup] = useState(false);
+
+  useEffect(() => {
+    document.body.setAttribute("data-bs-theme", theme);
+    const link = document.querySelector("link[rel*='icon']");
+    if (link) {
+      const newIcon = theme === "light" ? "icon-light.ico" : "icon-dark.ico";
+      link.href = `/${newIcon}`;
+    }
+
+    // Set the global addMessage function
+    setGlobalAddMessage(addMessage);
+  }, [theme]);
+
+  return (
+    <CookieConsentProvider>
+      <div className="horizontal">
+        {messages.length > 0 && (
+          <div className="flash-messages">
+            <FlashMessages messages={messages} setMessages={setMessages} />
+          </div>
+        )}
+        <Routes>
+          <Route path="/login" element={<Login changeTheme={setTheme} />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/cookie-policy" element={<CookiePolicy />} />
+          <Route
+            path="*"
+            element={
+              <React.Fragment>
+                <Sidebar />
+                <div className="content">
+                  <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/about" element={<About />} />
+                    <Route
+                      path="/database"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={2} redirectTo="/">
+                          <Database />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings"
+                      element={<Settings toggleTheme={toggleTheme} />}
+                    />
+                    <Route
+                      path="/settings/change-password"
+                      element={<Change_Password />}
+                    />
+                    <Route
+                      path="/settings/edit-details"
+                      element={<Edit_Details />}
+                    />
+                    <Route
+                      path="/settings/users"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                          <Users />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings/users/edit/:id"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                          <EditUser />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings/users/add"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                          <AddUser />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings/logs"
+                      element={
+                        <ProtectedRoute
+                          requiredAuthLevel={4}
+                          redirectTo="/settings"
+                        >
+                          <Logs />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/usage"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                          <Usage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/*"
+                      element={
+                        <header>
+                          <h1>Not Found</h1>
+                        </header>
+                      }
+                    />
+                  </Routes>
+                </div>
+              </React.Fragment>
+            }
+          />
+        </Routes>
+      </div>
+    </CookieConsentProvider>
+  );
+}

@@ -1,0 +1,46 @@
+.wrap {
+    height: max-content;
+    width: max-content;
+    padding: 0px;
+    margin-left: 0px;
+
+}
+
+.wrap h5 {
+    margin: 0px;
+}
+
+.buble {
+    background-color: var(--secondary-col);
+    color: var(--contrast-col);
+    border-radius: 10px;
+    height: max-content;
+    width: max-content;
+    padding: 1px;
+    margin: 0;
+    
+  }
+
+.buble h5{
+    margin: 14px
+}
+
+
+#slash {
+    font-size: 1.6em;
+    margin: 0px 15px;
+    justify-content: center;
+}
+
+.wrap {
+    color: var(--contrast-col);
+}
+
+.right{
+    height: max-content;
+    width: auto;
+    margin-left: auto;
+    margin-top: auto;
+    margin-bottom: auto;
+}
+

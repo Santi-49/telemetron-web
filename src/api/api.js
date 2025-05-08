@@ -1,0 +1,211 @@
+import axios from 'axios';
+import { string } from 'prop-types';
+
+// Add a global variable to store addMessage
+let globalAddMessage = null;
+
+// Function to set the global addMessage
+export const setGlobalAddMessage = (addMessage) => {
+    globalAddMessage = addMessage;
+};
+
+// Improvements for src/api/api.js
+
+// 1. Use a more robust error handling system
+const handleApiError = (error, endpoint) => {
+    console.error(`Error in ${endpoint}:`, error);
+    if (!error.response) {
+        return { 
+            status: 503, 
+            data: { message: 'Server is offline or unreachable' } 
+        };
+    }
+    return error.response;
+};
+
+// 2. Add request timeout
+const api = axios.create({
+    baseURL: import.meta.env.VITE_API_URL,
+    timeout: 10000 // 10 second timeout
+});
+
+// Add a request interceptor to include the token in the headers
+api.interceptors.request.use(config => {
+    // Skip adding authorization header for login requests
+    if (config.url === '/login') {
+        return config;
+    }
+    
+    const token = localStorage.getItem('token');
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+}, error => {
+    return Promise.reject(error);
+});
+
+// Update the response interceptor to handle response logic
+api.interceptors.response.use(response => {
+    const data = response.data;
+
+    if (data && data.type && globalAddMessage) {
+        globalAddMessage({ type: data.type, text: data.message });
+    } else if (!data) {
+        console.error('No data received: server internal error', response);
+        if (globalAddMessage) {
+            globalAddMessage({ type: 'danger', text: 'Server internal error' });
+        }
+    }
+
+    return response;
+}, error => {
+    if (!error.response) {
+        console.error('Server is offline or unreachable.');
+        if (globalAddMessage) {
+            globalAddMessage({ type: 'danger', text: 'Could not connect to the server' });
+        }
+    } else if (error.response.status === 401 && error.response.data.msg === "Token has expired") {
+        console.warn('Token has expired. Removing from local storage.');
+        localStorage.removeItem('token');
+    } else if (error.response && error.response.data && error.response.data.message && globalAddMessage) {
+        //globalAddMessage({ type: 'info', text: error.response.data.message });
+    }
+    return Promise.reject(error);
+});
+
+// 3. Add request caching for GET requests
+const cache = new Map();
+const CACHE_DURATION = 60000; // 1 minute
+
+const getData = async (endpoint, use_cache = false) => {
+    try {
+        if (use_cache && cache) {    
+            const cacheKey = endpoint;
+            const cachedItem = cache.get(cacheKey);
+            
+            if (cachedItem && (Date.now() - cachedItem.timestamp < CACHE_DURATION)) {
+                console.log(`Cache hit for ${cacheKey}`);
+                return cachedItem.response;
+            }
+        }
+        
+        const response = await api.get(endpoint);
+
+        if (use_cache) {
+            const cacheKey = endpoint;
+            cache.set(cacheKey, { 
+                response, 
+                timestamp: Date.now() 
+            });
+        }
+        return response;
+    } catch (error) {
+        return handleApiError(error, endpoint);
+    }
+};
+
+const postData = async (endpoint, payload) => {
+    try {
+        return await api.post(endpoint, payload);
+    } catch (error) {
+        console.error(endpoint, 'Error posting data:', error);
+        return error.response;
+    }
+};
+
+const deleteData = async (endpoint) => {
+    try {
+        return await api.delete(endpoint);
+    } catch (error) {
+        console.error(endpoint, 'Error deleting data:', error);
+        return error.response;
+    }
+};
+
+export const login = async (data) => {
+    console.log("Login data: ", data);
+    const response = await postData('/login', data);
+
+    if (response.data && response.data.access_token) {
+        localStorage.setItem('token', response.data.access_token);
+        console.log("Token stored: ", response.data.access_token);
+    }
+
+    return response;
+};
+
+export const identity = async () => {
+    const response = await getData('/id', true);
+    if (response && response.request && response.request.status === 200) {
+        return response.data.user;
+    } else {
+        return null;
+    }
+};
+
+export const logout = async () => {
+    const response = await postData('/logout');
+    console.log("Logout response: ", response);
+    localStorage.removeItem('token');
+    return;
+};
+
+export const changeTheme = async (data) => {
+    const response = await postData('/change_theme', data);
+    if (response && response.request && response.request.status === 200) {
+        return response.data.user;
+    } else {
+        return null;
+    }
+};
+
+export const editDetails = async (data) => {
+    const response = await postData('/change_user_details', data);
+    return response;
+};
+
+export const changePassword = async (data) => {
+    const response = await postData('/change_password', data);
+    return response;
+};
+
+export const getUsers = async () => {
+    const response = await getData('/get_users');
+    return response;
+};
+
+export const getUser = async (id) => {
+    const response = await getData('/get_user/' + id);
+    return response;
+};
+
+export const editUser = async (id, data) => {
+    const response = await postData('/edit_user/' + id, data);
+    return response;
+};
+
+export const addUser = async (data) => {
+    const response = await postData('/add_user', data);
+    return response;
+};
+
+export const getLogs = async () => {
+    const response = await getData('/get_logs');
+    return response;
+};
+
+export const deleteLog = async (id) => {
+    const response = await deleteData('/delete_log/' + id);
+    return response;
+};
+
+export const deleteAllLogs = async () => {
+    const response = await deleteData('/delete_all_logs');
+    return response;
+};
+
+export const getUsage = async () => {
+    const response = await getData('/get_usage');
+    return response;
+};
