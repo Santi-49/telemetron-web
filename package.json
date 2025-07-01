@@ -15,12 +15,14 @@
     "cors": "^2.8.5",
     "date-fns": "^4.1.0",
     "gridstack": "^12.1.1",
+    "leaflet": "^1.9.4",
     "moment-timezone": "^0.5.48",
     "prop-types": "^15.8.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-fast-compare": "^3.2.2",
     "react-google-recaptcha": "^3.1.0",
+    "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.3.0"
   },
   "devDependencies": {

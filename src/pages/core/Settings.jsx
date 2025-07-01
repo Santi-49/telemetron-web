@@ -53,6 +53,22 @@ export default function Settings({ toggleTheme }) {
           route="/settings/logs"
         />
         </ProtectedComponent>
+        < ProtectedComponent requiredAuthLevel={2}>
+          <Buble_Element
+            title="Manage Devices"
+            text="This option allows you to manage the devices of the application."
+            ima_src="ima/device.svg"
+            route="/settings/devices"
+          />
+        </ProtectedComponent>
+        < ProtectedComponent requiredAuthLevel={2}>
+          <Buble_Element
+            title="Manage Tracks"
+            text="This option allows you to manage the tracks of the application."
+            ima_src="ima/track.svg"
+            route="/settings/tracks"
+          />
+        </ProtectedComponent>
       </div>
     </div>
   );

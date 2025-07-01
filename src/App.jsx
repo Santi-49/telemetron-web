@@ -16,6 +16,9 @@ import "./App.css";
 import Edit_Details from "./pages/core/Settings/Edit";
 import Users from "./pages/core/Settings/Manage_Users";
 import Logs from "./pages/core/Settings/Logs";
+import Devices from "./pages/core/Settings/Devices";
+import Tracks from "./pages/core/Settings/Tracks";
+import Track from "./pages/core/Settings/Track";
 import Login from "./pages/core/Login";
 import { setGlobalAddMessage } from "./api/api";
 import ProtectedRoute from "./components/Auth/ProtectedRoute";
@@ -115,6 +118,36 @@ export default function App() {
                           redirectTo="/settings"
                         >
                           <Logs />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings/devices"
+                      element={
+                        <ProtectedRoute
+                          requiredAuthLevel={2}
+                          redirectTo="/settings"
+                        >
+                          <Devices />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings/tracks"
+                      element={
+                        <ProtectedRoute
+                          requiredAuthLevel={4}
+                          redirectTo="/settings"
+                        >
+                          <Tracks />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings/track/:id"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                          <Track />
                         </ProtectedRoute>
                       }
                     />

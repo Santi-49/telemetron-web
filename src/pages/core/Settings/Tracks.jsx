@@ -1,0 +1,76 @@
+import { useEffect, useContext, useState } from "react";
+import Table from "components/Table/Table.jsx";
+import Header_Route from "components/Header_Route/Header_Route.jsx";
+import { getTracks, postTrack, deleteTrack } from "~/src/api/api.js";
+import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
+import { AuthContext } from "components/Auth/AuthContext.jsx";
+
+
+export default function Tracks() {
+  const { addMessage } = useContext(MessageContext);
+  const colsheader = ["id", "Name", "Creation", "Location", "Time Delta"];
+  const colsdata = ["id", "name", "creation", "location", "time_delta"];
+  const [tracks, setTracks] = useState(null);
+  const { user } = useContext(AuthContext);
+  const filters = {
+    name: { type: "text"},
+    location: {type: "multi-select"},
+    creation: { type: "datetime"},
+    id: { type: "number" },
+  };
+
+  const fetchTracks = async () => {
+    const result = await getTracks();
+    if (result.status === 200) {
+      setTracks(result.data.tracks);
+    } else {
+      addMessage({ type: "danger", text: "Error fetching tracks" });
+    }
+  };
+
+  const Handle_Delete = async (track) => {
+    const result = await deleteTrack(track["id"]);
+    if (result.status === 200) {
+      addMessage({ type: "success", text: "Track deleted" });
+      fetchTracks();
+    } else {
+      addMessage({ type: "danger", text: "Error deleting track" });
+    }
+  };
+
+  useEffect(() => {
+    document.title = "Tracks";
+    fetchTracks();
+  }, []);
+
+  let path = ["Settings", "Tracks"];
+  let dest = ["/settings", "/settings/tracks"];
+
+  const new_track_btn = {
+    label: "New Track",
+    className: "btn btn-primary",
+    onClick: async (data) => {
+      window.location.href = "/settings/tracks/new";
+    },
+  };
+
+  const buttons = [new_track_btn];
+
+  return (
+    <>
+      <Header_Route path={path} dest={dest} buttons={user.permissions > 2 ? buttons : []} />
+      <Table
+        headers={colsheader}
+        cols={colsdata}
+        rows={tracks}
+        onDelete={Handle_Delete}
+        onRowClick={(row) => {
+          window.location.href = `/settings/track/${row.id}`;
+        }}
+        isLoading={!(tracks)}
+        loading_length={10}
+        filter_types={filters}
+      />
+    </>
+  );
+}

@@ -105,6 +105,14 @@ const getData = async (endpoint, use_cache = false) => {
     }
 };
 
+const putData = async (endpoint, payload) => {
+    try {
+        return await api.put(endpoint, payload);
+    } catch (error) {
+        return handleApiError(error, endpoint);
+    }
+};
+
 const postData = async (endpoint, payload) => {
     try {
         return await api.post(endpoint, payload);
@@ -207,5 +215,35 @@ export const deleteAllLogs = async () => {
 
 export const getUsage = async () => {
     const response = await getData('/get_usage');
+    return response;
+};
+
+export const getDevices = async () => {
+    const response = await getData('/device');
+    return response;
+};
+
+export const updateDevices = async (data) => {
+    const response = await putData('/device', data);
+    return response;
+};
+
+export const getTracks = async () => {
+    const response = await getData('/track');
+    return response;
+};
+
+export const postTrack = async (data) => {
+    const response = await postData('/track', data);
+    return response;
+};
+
+export const deleteTrack = async (id) => {
+    const response = await deleteData('/track/' + id);
+    return response;
+};
+
+export const getTrack = async (id) => {
+    const response = await getData('/track/' + id);
     return response;
 };
