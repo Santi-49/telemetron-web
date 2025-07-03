@@ -74,7 +74,7 @@ export default function Track({}) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `track_${track.track.id}.gpx`;
+        a.download = `track_${track.track.name}.gpx`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
