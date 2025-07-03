@@ -1,0 +1,6 @@
+.track-container {
+  height: calc(100vh - var(--header-height, 120px) - 25px);
+  width: 100%;
+  overflow: hidden;
+}
+

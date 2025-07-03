@@ -19,6 +19,7 @@ import Logs from "./pages/core/Settings/Logs";
 import Devices from "./pages/core/Settings/Devices";
 import Tracks from "./pages/core/Settings/Tracks";
 import Track from "./pages/core/Settings/Track";
+import NewTrack from "./pages/core/Settings/NewTrack.jsx";
 import Login from "./pages/core/Login";
 import { setGlobalAddMessage } from "./api/api";
 import ProtectedRoute from "./components/Auth/ProtectedRoute";
@@ -146,8 +147,16 @@ export default function App() {
                     <Route
                       path="/settings/track/:id"
                       element={
-                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/settings/track">
                           <Track />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings/tracks/new"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/settings/track">
+                          <NewTrack />
                         </ProtectedRoute>
                       }
                     />

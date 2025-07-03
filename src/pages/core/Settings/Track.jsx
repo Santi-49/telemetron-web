@@ -67,7 +67,6 @@ export default function Track({}) {
     className: "btn btn-secondary",
     onClick: async (data) => {
       const response = await getTrackGPX(id);
-      console.log(response);
       if (response.status === 200) {
         // response.data is text/plain, so we need to handle it as a Blob
         const blob = new Blob([response.data], { type: "application/gpx+xml" });

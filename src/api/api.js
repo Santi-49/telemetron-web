@@ -233,11 +233,6 @@ export const getTracks = async () => {
     return response;
 };
 
-export const postTrack = async (data) => {
-    const response = await postData('/track', data);
-    return response;
-};
-
 export const deleteTrack = async (id) => {
     const response = await deleteData('/track/' + id);
     return response;
@@ -255,5 +250,22 @@ export const getTrackGPX = async (id) => {
     } catch (error) {
         console.error('Error fetching GPX:', error);
         return handleApiError(error, `/track/${id}`);
+    }
+};
+
+export const postTrack = async (track, file) => {
+    const formData = new FormData();
+    formData.append('data', JSON.stringify(track));
+    formData.append('file', file);
+    try {
+        const response = await api.post('/track', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data'
+            }
+        });
+        return response;
+    } catch (error) {
+        console.error('Error posting track:', error);
+        return handleApiError(error, '/track');
     }
 };
