@@ -25,6 +25,9 @@ export default function Devices() {
     stop();
     if (result.status === 200) {
       setDevices(result.data.devices);
+      if (result.data.devices.length === 0) {
+        addMessage({ type: "info", text: "No devices found" });
+      }
     } else {
       addMessage({ type: "danger", text: "Error fetching devices" });
     }
