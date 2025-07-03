@@ -11,18 +11,20 @@ export default function Track({}) {
   const { id } = useParams();
   const { addMessage } = useContext(MessageContext);
   const [track, setTrack] = useState(null);
+  const [mapData, setMapData] = useState(null);
   const { user } = useContext(AuthContext);
   const { start, stop } = useLoading();
 
   const fetchTrack = async (id) => {
     start();
     const result = await getTrack(id);
-    stop();
     if (result.status === 200) {
       setTrack(result.data);
+      setMapData(getMapData(result.data));
     } else {
       addMessage({ type: "danger", text: "Error fetching track" });
     }
+    stop();
   };
 
   useEffect(() => {
@@ -42,13 +44,13 @@ export default function Track({}) {
   const buttons = [];
 
   // Prepare map data when track is loaded
-  const getMapData = () => {
-    if (!track || !track.checkpoints) return { center: [0, 0], polylines: [], waypoints: [] };
+  const getMapData = (track) => {
+    if (!track.points) return { center: [0, 0], polylines: [], waypoints: [] };
 
-    // Calculate center as average of all checkpoint positions
-    const allCheckpointPoints = track.checkpoints.flatMap(checkpoint => checkpoint.points);
-    const avgLat = allCheckpointPoints.reduce((sum, point) => sum + point.lat, 0) / allCheckpointPoints.length;
-    const avgLon = allCheckpointPoints.reduce((sum, point) => sum + point.lon, 0) / allCheckpointPoints.length;
+    // Calculate center as average of all point positions
+    const allPointPositions = track.points.flatMap(point => point);
+    const avgLat = allPointPositions.reduce((sum, point) => sum + point.lat, 0) / allPointPositions.length;
+    const avgLon = allPointPositions.reduce((sum, point) => sum + point.lon, 0) / allPointPositions.length;
     const center = [avgLat, avgLon];
 
     // Create single waypoint with track name at center
@@ -67,6 +69,14 @@ export default function Track({}) {
       name: checkpoint.name
     }));
 
+    // Create a single polyline for the track path
+    const trackPath = track.points.map(point => [point.lat, point.lon]);
+    polylines.push({
+      position: trackPath,
+      lineOptions: { color: '#000000', weight: 2, dashArray: '5, 5' }, // Black dashed line for the track path
+      name: 'Track Path'
+    });
+
     return { center, polylines, waypoints };
   };
 
@@ -82,12 +92,10 @@ export default function Track({}) {
     return colors[type] || '#800080'; // Purple for unknown types
   };
 
-  const mapData = getMapData();
-
   return (
     <>
       <Header_Route path={path} dest={dest} buttons={user.permissions > 2 ? buttons : []} />
-        {track ? (
+        {mapData ? (
             <Map
             center={mapData.center}
             polylines={mapData.polylines}
