@@ -3,9 +3,16 @@ import React from "react";
 import "./Header_Route.css";
 import ButtonGroup from "../ButtonGroup/ButtonGroup";
 
-export default function Header_Route({ path, dest, buttonName, buttons, OnClick }) {
+export default function Header_Route({
+  path,
+  dest,
+  buttonName,
+  buttons,
+  OnClick,
+  fixed = false,
+}) {
   return (
-    <header>
+    <header className={fixed ? "fixed-header" : undefined}>
       {path.map((item, index) => (
         <React.Fragment key={index}>
           <Link to={dest[index]}>
@@ -19,9 +26,7 @@ export default function Header_Route({ path, dest, buttonName, buttons, OnClick 
           {index < path.length - 1 && <h4 id="slash">/</h4>}
         </React.Fragment>
       ))}
-      { buttons &&
-          <ButtonGroup buttons={buttons} divClassName={"right"} />
-      }
+      {buttons && <ButtonGroup buttons={buttons} divClassName={"right"} />}
     </header>
   );
 }

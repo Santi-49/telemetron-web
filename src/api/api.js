@@ -255,7 +255,11 @@ export const getTrackGPX = async (id) => {
 
 export const postTrack = async (track, file) => {
     const formData = new FormData();
-    formData.append('data', JSON.stringify(track));
+    formData.append('name', track.name);
+    formData.append('location', track.location);
+    if (track.checkpoints) {
+        formData.append('checkpoints', JSON.stringify(track.checkpoints));
+    }
     formData.append('file', file);
     try {
         const response = await api.post('/track', formData, {

@@ -5,7 +5,9 @@ import { getTrack, getTrackGPX, postTrack } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
 import Map from "components/Map/Map.jsx";
+import Table from "components/Table/Table.jsx";
 import { useLoading } from "components/LoadingContext";
+import PopUp from "components/PopUp/PopUp";
 import "./tracks.css";
 
 export default function NewTrack({}) {
@@ -145,6 +147,79 @@ export default function NewTrack({}) {
     }
   };
 
+  // Parse and load track data from JSON file
+  const parseTrackJSON = (jsonContent) => {
+    try {
+      const data = JSON.parse(jsonContent);
+
+      // Validate required structure
+      if (!data.track || !data.checkpoints) {
+        throw new Error("Invalid JSON format: missing track or checkpoints");
+      }
+
+      // Extract track data
+      const trackData = {
+        name: data.track.name || "New Track",
+        location: data.track.location || "Unknown",
+        checkpoints: [],
+      };
+
+      // Process checkpoints
+      const checkpoints = data.checkpoints.map((checkpoint, index) => ({
+        name: checkpoint.name || `Checkpoint ${index + 1}`,
+        type: checkpoint.type || "sector",
+        number: checkpoint.number || index + 1,
+        previous: checkpoint.previous || null, // Add previous field
+        points: checkpoint.points.map((point) => ({
+          lat: point.lat,
+          lon: point.lon,
+        })),
+      }));
+
+      // Ensure checkpoint names are unique
+      const usedNames = new Set();
+      checkpoints.forEach((checkpoint, index) => {
+        let originalName = checkpoint.name;
+        let uniqueName = originalName;
+        let counter = 1;
+
+        while (usedNames.has(uniqueName.toLowerCase())) {
+          uniqueName = `${originalName} (${counter})`;
+          counter++;
+        }
+
+        usedNames.add(uniqueName.toLowerCase());
+        checkpoints[index].name = uniqueName;
+      });
+
+      trackData.checkpoints = checkpoints;
+
+      // Update track state
+      setTrack(trackData);
+
+      // Update checkpoint counter based on highest number
+      const maxNumber = Math.max(...checkpoints.map((cp) => cp.number), 0);
+      setCheckpointCounter(maxNumber + 1);
+
+      // If there are checkpoints, center map on first checkpoint
+      if (checkpoints.length > 0 && checkpoints[0].points.length > 0) {
+        const firstPoint = checkpoints[0].points[0];
+        setCenter([firstPoint.lat, firstPoint.lon]);
+      }
+
+      addMessage({
+        type: "success",
+        text: `Track data loaded successfully: ${trackData.name} with ${checkpoints.length} checkpoints`,
+      });
+    } catch (error) {
+      console.error("Error parsing JSON:", error);
+      addMessage({
+        type: "danger",
+        text: "Error parsing JSON file: " + error.message,
+      });
+    }
+  };
+
   // Handle map clicks for creating checkpoints
   const handleMapClick = (latlng) => {
     if (isCreatingCheckpoint) {
@@ -163,12 +238,30 @@ export default function NewTrack({}) {
       return;
     }
 
+    // Generate unique checkpoint name
+    const baseCheckpointName = `${
+      selectedCheckpointType.charAt(0).toUpperCase() +
+      selectedCheckpointType.slice(1)
+    } ${checkpointCounter}`;
+
+    let checkpointName = baseCheckpointName;
+    let counter = 1;
+
+    // Ensure the name is unique
+    while (
+      track.checkpoints.some(
+        (cp) => cp.name.toLowerCase() === checkpointName.toLowerCase()
+      )
+    ) {
+      checkpointName = `${baseCheckpointName} (${counter})`;
+      counter++;
+    }
+
     const newCheckpoint = {
-      name: `${
-        selectedCheckpointType.charAt(0).toUpperCase() +
-        selectedCheckpointType.slice(1)
-      } ${checkpointCounter}`,
+      name: checkpointName,
       type: selectedCheckpointType,
+      number: checkpointCounter,
+      previous: null, // Initialize with null
       points: currentCheckpointPoints.map((point) => ({
         lat: point.lat,
         lon: point.lng,
@@ -227,6 +320,98 @@ export default function NewTrack({}) {
     });
   };
 
+  // Edit checkpoint name
+  const editCheckpointName = (checkpointIndex, newName) => {
+    if (!newName.trim()) {
+      addMessage({
+        type: "danger",
+        text: "Checkpoint name cannot be empty",
+      });
+      return;
+    }
+
+    // Check if name is already used by another checkpoint
+    const isDuplicate = track.checkpoints.some(
+      (checkpoint, index) =>
+        index !== checkpointIndex &&
+        checkpoint.name.trim().toLowerCase() === newName.trim().toLowerCase()
+    );
+
+    if (isDuplicate) {
+      addMessage({
+        type: "danger",
+        text: `Checkpoint name "${newName.trim()}" is already in use`,
+      });
+      return;
+    }
+
+    setTrack((prev) => ({
+      ...prev,
+      checkpoints: prev.checkpoints.map((checkpoint, index) =>
+        index === checkpointIndex
+          ? { ...checkpoint, name: newName.trim() }
+          : checkpoint
+      ),
+    }));
+  };
+
+  // Edit checkpoint number with validation
+  const editCheckpointNumber = (checkpointIndex, newNumber) => {
+    const number = parseInt(newNumber);
+
+    if (isNaN(number) || number < 1) {
+      addMessage({
+        type: "danger",
+        text: "Checkpoint number must be a positive number",
+      });
+      return;
+    }
+
+    // Check if number is already used by another checkpoint
+    const isDuplicate = track.checkpoints.some(
+      (checkpoint, index) =>
+        index !== checkpointIndex && checkpoint.number === number
+    );
+
+    if (isDuplicate) {
+      addMessage({
+        type: "danger",
+        text: `Checkpoint number ${number} is already in use`,
+      });
+      return;
+    }
+
+    setTrack((prev) => ({
+      ...prev,
+      checkpoints: prev.checkpoints.map((checkpoint, index) =>
+        index === checkpointIndex
+          ? { ...checkpoint, number: number }
+          : checkpoint
+      ),
+    }));
+  };
+
+  // Edit checkpoint previous with validation
+  const editCheckpointPrevious = (checkpointIndex, selectedPreviousNames) => {
+    setTrack((prev) => ({
+      ...prev,
+      checkpoints: prev.checkpoints.map((checkpoint, index) =>
+        index === checkpointIndex
+          ? {
+              ...checkpoint,
+              previous:
+                selectedPreviousNames.length > 0 ? selectedPreviousNames : null,
+            }
+          : checkpoint
+      ),
+    }));
+  };
+
+  // Get available checkpoint names for the previous dropdown (excluding current checkpoint)
+  const getAvailableCheckpointNames = () => {
+    return track.checkpoints.map((checkpoint) => checkpoint.name);
+  };
+
   const Create_Track = {
     label: "Create Track",
     className: "btn btn-primary",
@@ -252,11 +437,12 @@ export default function NewTrack({}) {
         return;
       }
       start();
+      console.log("Creating track with data:", track);
       const result = await postTrack(track, gpxFile);
       stop();
-      if (result.status === 200) {
+      if (result.status === 201) {
         addMessage({ type: "success", text: "Track created successfully" });
-        window.location.href = `/settings/track/${result.data.id}`;
+        window.location.href = `/settings/tracks`;
       } else {
         addMessage({ type: "danger", text: "Error creating track" });
       }
@@ -273,10 +459,13 @@ export default function NewTrack({}) {
       fileInput.onchange = async (e) => {
         const file = e.target.files[0];
         if (file) {
+          // Store the actual File object for API upload
+          setGpxFile(file);
+
+          // Read file content for parsing and display
           const reader = new FileReader();
           reader.onload = async (e) => {
             const gpx = e.target.result;
-            setGpxFile(gpx);
 
             // Parse and display GPX data
             const gpxTracks = parseGPX(gpx);
@@ -287,6 +476,28 @@ export default function NewTrack({}) {
             type: "success",
             text: `GPX file ${file.name} uploaded and parsed successfully`,
           });
+        }
+      };
+      fileInput.click();
+    },
+  };
+
+  const uploadJSON = {
+    label: "Upload JSON",
+    className: "btn btn-outline-info",
+    onClick: async () => {
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = ".json";
+      fileInput.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = async (e) => {
+            const jsonContent = e.target.result;
+            parseTrackJSON(jsonContent);
+          };
+          reader.readAsText(file);
         }
       };
       fileInput.click();
@@ -447,6 +658,9 @@ export default function NewTrack({}) {
       baseButtons.push(clearGPX);
     }
 
+    // JSON upload button
+    baseButtons.push(uploadJSON);
+
     // Checkpoint creation buttons
     if (!isCreatingCheckpoint) {
       // Show dropdown for adding checkpoints
@@ -493,103 +707,192 @@ export default function NewTrack({}) {
         path={path}
         dest={dest}
         buttons={user.permissions > 2 ? buttons : []}
+        fixed={true}
       />
-      <div className="track-container">
-        {/* Track Details Form */}
-        <div className="track-details alert alert-light mb-3">
-          <div className="row">
-            <div className="col-md-6">
-              <label htmlFor="trackName" className="form-label">
-                Track Name
-              </label>
-              <input
-                type="text"
-                className="form-control"
-                id="trackName"
-                value={track.name}
-                onChange={(e) =>
-                  setTrack((prev) => ({ ...prev, name: e.target.value }))
-                }
-                placeholder="Enter track name"
-              />
-            </div>
-            <div className="col-md-6">
-              <label htmlFor="trackLocation" className="form-label">
-                Location
-              </label>
-              <input
-                type="text"
-                className="form-control"
-                id="trackLocation"
-                value={track.location}
-                onChange={(e) =>
-                  setTrack((prev) => ({ ...prev, location: e.target.value }))
-                }
-                placeholder="Enter track location"
-              />
-            </div>
+      {/* <div className="track-container"> */}
+      {/* Track Details Form */}
+      <div className="track-details alert alert-light mb-3">
+        <div className="row">
+          <div className="col-md-6">
+            <label htmlFor="trackName" className="form-label">
+              Track Name
+            </label>
+            <input
+              type="text"
+              className="form-control"
+              id="trackName"
+              value={track.name}
+              onChange={(e) =>
+                setTrack((prev) => ({ ...prev, name: e.target.value }))
+              }
+              placeholder="Enter track name"
+            />
+          </div>
+          <div className="col-md-6">
+            <label htmlFor="trackLocation" className="form-label">
+              Location
+            </label>
+            <input
+              type="text"
+              className="form-control"
+              id="trackLocation"
+              value={track.location}
+              onChange={(e) =>
+                setTrack((prev) => ({ ...prev, location: e.target.value }))
+              }
+              placeholder="Enter track location"
+            />
           </div>
         </div>
+      </div>
 
-        {isCreatingCheckpoint && (
-          <div className="checkpoint-instructions alert alert-info mb-3">
-            <strong>Creating {selectedCheckpointType} checkpoint:</strong> Click
-            on the map to add points. You need at least 2 points to create a
-            checkpoint.
-            {currentCheckpointPoints.length > 0 && (
-              <div className="mt-2">
-                <small>Points added: {currentCheckpointPoints.length}</small>
-              </div>
-            )}
-            <div className="mt-2">
-              <small>
-                <strong>Shortcuts:</strong> Press <kbd>Enter</kbd> to complete
-                (min. 2 points) or <kbd>Esc</kbd> to cancel
-              </small>
-            </div>
-          </div>
-        )}
+      <Map
+        className="track-map"
+        center={center}
+        polylines={lines}
+        waypoints={[]}
+        onMapClick={handleMapClick}
+        isClickMode={isCreatingCheckpoint}
+      />
 
-        {track.checkpoints.length > 0 && !isCreatingCheckpoint && (
-          <div className="checkpoints-summary alert alert-secondary mb-3">
-            <strong>Created Checkpoints ({track.checkpoints.length}):</strong>
-            <div className="mt-2">
-              {track.checkpoints.map((checkpoint, index) => (
+      {/* Checkpoints Table */}
+      {track.checkpoints.length > 0 && !isCreatingCheckpoint && (
+        <div className="checkpoints-table-container mt-4">
+          <h5>Checkpoints</h5>
+          <Table
+            headers={["#", "Type", "Name", "Number", "Previous", "Points"]}
+            cols={[
+              "index",
+              "typeComponent",
+              "nameInput",
+              "numberInput",
+              "previousInput",
+              "pointsCount",
+            ]}
+            rows={track.checkpoints.map((checkpoint, index) => ({
+              index: index + 1,
+              typeComponent: (
                 <span
-                  key={index}
-                  className="badge me-2 mb-1"
+                  className="badge"
                   style={{
                     backgroundColor: getCheckpointColor(checkpoint.type),
                   }}
                 >
-                  {checkpoint.name} ({checkpoint.points.length} points)
-                  <button
-                    className="btn btn-sm ms-1 p-0"
-                    style={{
-                      color: "white",
-                      background: "none",
-                      border: "none",
-                      fontSize: "12px",
-                    }}
-                    onClick={() => deleteCheckpoint(index)}
-                    title="Delete checkpoint"
-                  >
-                    ×
-                  </button>
+                  {checkpoint.type}
                 </span>
-              ))}
-            </div>
-          </div>
-        )}
+              ),
+              nameInput: (
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  value={checkpoint.name}
+                  onChange={(e) => editCheckpointName(index, e.target.value)}
+                  placeholder="Enter checkpoint name"
+                />
+              ),
+              numberInput: (
+                <input
+                  type="number"
+                  className="form-control form-control-sm"
+                  value={checkpoint.number}
+                  onChange={(e) => editCheckpointNumber(index, e.target.value)}
+                  min="1"
+                  style={{ width: "80px" }}
+                />
+              ),
+              previousInput: (
+                <PopUp
+                  title="Select Previous Checkpoints"
+                  openButton={
+                    <button className="btn btn-outline-secondary btn-sm">
+                      {checkpoint.previous
+                        ? `Previous: ${checkpoint.previous.join(", ")}`
+                        : "Select Previous"}
+                    </button>
+                  }
+                  width="400px"
+                  submitButtons={[
+                    {
+                      label: "Accept",
+                      className: "btn btn-primary",
+                      onClick: () => {
+                        console.log("Submit clicked");
+                      },
+                    },
+                  ]}
+                >
+                  <div className="dropdown whide-dropdown">
+                    <button
+                      className="btn btn-primary dropdown-toggle whide-dropdown"
+                      type="button"
+                      id="dropdownMenuButton1"
+                      data-bs-toggle="dropdown"
+                      aria-expanded="false"
+                    >
+                      Select multiple options
+                    </button>
+                    <ul
+                      className="dropdown-menu whide-dropdown"
+                      aria-labelledby="dropdownMenuButton1"
+                    >
+                      {getAvailableCheckpointNames().map(
+                        (uniqueItem, index2) => {
+                          return (
+                            <li key={index2}>
+                              <a
+                                className={
+                                  checkpoint.previous &&
+                                  checkpoint.previous.includes(uniqueItem)
+                                    ? "dropdown-item active"
+                                    : "dropdown-item"
+                                }
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
 
-        <Map
-          center={center}
-          polylines={lines}
-          waypoints={[]}
-          onMapClick={handleMapClick}
-          isClickMode={isCreatingCheckpoint}
-        />
-      </div>
+                                  if (
+                                    checkpoint.previous &&
+                                    checkpoint.previous.includes(uniqueItem)
+                                  ) {
+                                    // Remove from previous
+                                    editCheckpointPrevious(
+                                      index,
+                                      checkpoint.previous.filter(
+                                        (item) => item !== uniqueItem
+                                      )
+                                    );
+                                  } else {
+                                    // Add to previous
+                                    editCheckpointPrevious(index, [
+                                      ...(checkpoint.previous || []),
+                                      uniqueItem,
+                                    ]);
+                                  }
+                                }}
+                              >
+                                {uniqueItem}
+                              </a>
+                            </li>
+                          );
+                        }
+                      )}
+                    </ul>
+                  </div>
+                </PopUp>
+              ),
+              pointsCount: (
+                <span className="badge bg-secondary">
+                  {checkpoint.points.length}
+                </span>
+              ),
+              originalIndex: index, // Store original index for deletion
+            }))}
+            onDelete={(row) => deleteCheckpoint(row.originalIndex)}
+            isLoading={false}
+          />
+        </div>
+      )}
+      {/* </div> */}
     </>
   );
 }
