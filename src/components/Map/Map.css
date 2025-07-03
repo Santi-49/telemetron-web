@@ -2,6 +2,18 @@
   height: 100%;
   width: 100%;
   border-radius: 10px;
+  /* Prevent scroll snapping */
+  scroll-snap-type: none;
+}
+
+.map .leaflet-container {
+  outline: none !important;
+  /* Prevent focus-related scrolling */
+  scroll-behavior: auto !important;
+}
+
+.map .leaflet-container:focus {
+  outline: none !important;
 }
 
 .map-click-mode {

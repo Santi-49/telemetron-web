@@ -28,11 +28,17 @@ const { BaseLayer } = LayersControl;
 
 // Map Click Handler Component
 function MapClickHandler({ onMapClick, isClickMode }) {
-  useMapEvents({
+  const map = useMapEvents({
     click: (e) => {
       if (isClickMode && onMapClick) {
         onMapClick(e.latlng);
       }
+      // Prevent the map from scrolling the page when clicked
+      e.originalEvent.preventDefault();
+    },
+    mousedown: (e) => {
+      // Prevent the map from receiving focus which can cause scrolling
+      e.originalEvent.preventDefault();
     },
   });
   return null;
@@ -56,6 +62,9 @@ export default function Map({
         zoom={zoom}
         maxZoom={18.4}
         style={{ height: "100%", width: "100%" }}
+        scrollWheelZoom={true}
+        keyboard={false}
+        attributionControl={false}
       >
         <MapClickHandler onMapClick={onMapClick} isClickMode={isClickMode} />
         <LayersControl position="topright">

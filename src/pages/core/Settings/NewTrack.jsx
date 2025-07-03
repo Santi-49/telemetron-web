@@ -307,18 +307,7 @@ export default function NewTrack({}) {
     });
   };
 
-  // Clear all checkpoints
-  const clearAllCheckpoints = () => {
-    setTrack((prev) => ({
-      ...prev,
-      checkpoints: [],
-    }));
-    setCheckpointCounter(1);
-    addMessage({
-      type: "info",
-      text: "All checkpoints cleared",
-    });
-  };
+  
 
   // Edit checkpoint name
   const editCheckpointName = (checkpointIndex, newName) => {
@@ -629,12 +618,6 @@ export default function NewTrack({}) {
     onClick: cancelCheckpoint,
   };
 
-  const clearAllCheckpointsBtn = {
-    label: "Clear All Checkpoints",
-    className: "btn btn-outline-secondary",
-    onClick: clearAllCheckpoints,
-  };
-
   const clearGPX = {
     label: "Clear GPX",
     className: "btn btn-outline-danger",
@@ -666,10 +649,6 @@ export default function NewTrack({}) {
       // Show dropdown for adding checkpoints
       baseButtons.push(addCheckpointDropdown);
 
-      // Show clear all checkpoints button if there are checkpoints
-      if (track.checkpoints.length > 0) {
-        baseButtons.push(clearAllCheckpointsBtn);
-      }
     } else {
       // Show complete and cancel buttons when creating checkpoint
       baseButtons.push(completeCheckpointBtn);
