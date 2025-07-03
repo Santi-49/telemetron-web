@@ -1,6 +1,50 @@
 .track-container {
-  height: calc(100vh - var(--header-height, 120px) - 25px);
+  height: 70vh;
   width: 100%;
   overflow: hidden;
+}
+
+.track-details {
+  margin: 0 15px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.checkpoint-instructions, .checkpoints-summary {
+  margin: 0 15px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.checkpoint-instructions small {
+  opacity: 0.8;
+}
+
+.checkpoints-summary .badge {
+  font-size: 0.85em;
+  padding: 0.5em 0.75em;
+  color: white !important;
+}
+
+.checkpoints-summary .badge button:hover {
+  opacity: 0.8;
+}
+
+/* Checkpoint color indicator in dropdown */
+.checkpoint-color-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(0,0,0,0.2);
+}
+
+/* Map cursor style when in click mode */
+.map-click-mode {
+  cursor: crosshair !important;
+}
+
+.map-click-mode * {
+  cursor: crosshair !important;
 }
 

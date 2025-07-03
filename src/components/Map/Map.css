@@ -3,3 +3,11 @@
   width: 100%;
   border-radius: 10px;
 }
+
+.map-click-mode {
+  cursor: crosshair !important;
+}
+
+.map-click-mode .leaflet-container {
+  cursor: crosshair !important;
+}

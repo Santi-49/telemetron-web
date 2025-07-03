@@ -1,6 +1,6 @@
 // MapWithStyles.tsx
 
-import React from 'react';
+import React from "react";
 import {
   MapContainer,
   TileLayer,
@@ -8,13 +8,14 @@ import {
   Popup,
   Polyline,
   LayersControl,
-} from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import './Map.css'; 
+  useMapEvents,
+} from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import "./Map.css";
 
-import L from 'leaflet';
-import iconUrl from 'leaflet/dist/images/marker-icon.png';
-import iconShadow from 'leaflet/dist/images/marker-shadow.png';
+import L from "leaflet";
+import iconUrl from "leaflet/dist/images/marker-icon.png";
+import iconShadow from "leaflet/dist/images/marker-shadow.png";
 
 let DefaultIcon = L.icon({
   iconUrl,
@@ -25,13 +26,38 @@ L.Marker.prototype.options.icon = DefaultIcon;
 
 const { BaseLayer } = LayersControl;
 
-export default function Map({ center, polylines, waypoints, zoom = 16 }) {
+// Map Click Handler Component
+function MapClickHandler({ onMapClick, isClickMode }) {
+  useMapEvents({
+    click: (e) => {
+      if (isClickMode && onMapClick) {
+        onMapClick(e.latlng);
+      }
+    },
+  });
+  return null;
+}
 
-  const lineOptions = { color: 'red' };
+export default function Map({
+  center,
+  polylines,
+  waypoints,
+  zoom = 16,
+  onMapClick,
+  isClickMode = false,
+}) {
+  const lineOptions = { color: "red" };
 
   return (
-    <div className='map'>
-      <MapContainer className='map' center={center} zoom={zoom} maxZoom={18.4} style={{ height: '100%', width: '100%' }}>
+    <div className={`map ${isClickMode ? "map-click-mode" : ""}`}>
+      <MapContainer
+        className="map"
+        center={center}
+        zoom={zoom}
+        maxZoom={18.4}
+        style={{ height: "100%", width: "100%" }}
+      >
+        <MapClickHandler onMapClick={onMapClick} isClickMode={isClickMode} />
         <LayersControl position="topright">
           {/* OpenStreetMap Standard */}
           <BaseLayer checked name="OpenStreetMap Standard">
@@ -75,13 +101,15 @@ export default function Map({ center, polylines, waypoints, zoom = 16 }) {
 
         {/* Polyline */}
         {polylines.map((polyline, index) => (
-          <Polyline key={index} pathOptions={polyline.lineOptions || lineOptions} positions={polyline.position} >
-            { polyline.name && <Popup>{polyline.name}</Popup> }
+          <Polyline
+            key={index}
+            pathOptions={polyline.lineOptions || lineOptions}
+            positions={polyline.position}
+          >
+            {polyline.name && <Popup>{polyline.name}</Popup>}
           </Polyline>
         ))}
-
       </MapContainer>
     </div>
   );
-};
-
+}
