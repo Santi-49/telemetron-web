@@ -8,6 +8,7 @@ import ReCAPTCHA from "react-google-recaptcha";
 import { ThemeContext } from "components/ThemeContext";
 import { useAuth } from "../../components/Auth/AuthContext";
 import { useCookieConsent } from "../../components/CookieConsent/CookieConsent";
+import { useLoading } from 'components/LoadingContext';
 
 const siteKey = import.meta.env.VITE_SITE_KEY;
 
@@ -18,6 +19,8 @@ export default function Login({ changeTheme }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useContext(ThemeContext);
   const { isLoggedOut, setUser } = useAuth();
+  const { start, stop } = useLoading();
+  
 
   // Get cookie consent from context
   const { cookiesAccepted, toggleCookieConsent, getCookiePreferences } =
@@ -38,7 +41,9 @@ export default function Login({ changeTheme }) {
     // Only check identity if not explicitly logged out
     if (!isLoggedOut) {
       const checkIdentity = async () => {
+        start();
         const id = await identity();
+        stop();
         if (id) {
           changeTheme(id.theme);
           navigate("/");
@@ -106,8 +111,11 @@ export default function Login({ changeTheme }) {
     };
 
     document.body.style.cursor = "wait";
+    start(); // Start loading indicator
     const response = await login(data);
     document.body.style.cursor = "default";
+
+    stop(); // Stop loading indicator
 
     if (response.status > 300) {
       // Check if backend requires recaptcha

@@ -4,9 +4,11 @@ import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { useContext } from "react";
 import { changePassword } from "~/src/api/api.js";
+import { useLoading } from 'components/LoadingContext';
 
 export default function Change_Password() {
   const { addMessage } = useContext(MessageContext);
+  const { start, stop } = useLoading();
   useEffect(() => {
     document.title = "Change Password";
   }, []);
@@ -48,7 +50,9 @@ export default function Change_Password() {
       new_password: newPassword,
     };
 
+    start();
     const response = await changePassword(data);
+    stop();
     if (response.status === 200) {
       addMessage({ type: "success", text: "Password changed successfully" });
       event.target.reset(); // Clear the input fields after successful change

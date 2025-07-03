@@ -17,9 +17,11 @@ import StatItem from "components/StatsItem/StatItem.jsx";
 import { Filter_Data } from "components/Table/Filters";
 import UsageFilters from "./UsageFilters";
 import moment from "moment-timezone";
+import { useLoading } from 'components/LoadingContext';
 
 export default function Usage() {
   const { addMessage } = useContext(MessageContext);
+  const { start, stop } = useLoading();
   const [editing, setEditing] = useState(false);
   const gsRef = useRef(null);
   const [logs, setLogs] = useState(null);
@@ -117,7 +119,9 @@ export default function Usage() {
   });
 
   const fetchLogs = async () => {
+    start();
     const result = await getUsage();
+    stop();
     if (result.status === 200) {
       setLogs(result.data.logs);
     } else {

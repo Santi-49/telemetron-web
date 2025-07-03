@@ -5,9 +5,11 @@ import { getDevices, updateDevices } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
 import PopUp from "components/PopUp/PopUp.jsx";
+import { useLoading } from 'components/LoadingContext';
 
 export default function Devices() {
   const { addMessage } = useContext(MessageContext);
+  const { start, stop } = useLoading();
   const colsheader = ["id", "Name"];
   const colsdata = ["id", "name"];
   const [devices, setDevices] = useState(null);
@@ -18,7 +20,9 @@ export default function Devices() {
   };
 
   const fetchDevices = async () => {
+    start();
     const result = await getDevices();
+    stop();
     if (result.status === 200) {
       setDevices(result.data.devices);
     } else {
@@ -38,7 +42,9 @@ export default function Devices() {
     label: "Update",
     className: "btn btn-primary",
     onClick: async (data) => {
+      start();
       const result = await updateDevices(data);
+      stop();
       if (result.status === 200) {
         addMessage({ type: "success", text: "Devices updated successfully" });
         fetchDevices();

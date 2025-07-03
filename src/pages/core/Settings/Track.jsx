@@ -5,15 +5,19 @@ import { getTrack } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
 import Map from "components/Map/Map.jsx";
+import { useLoading } from 'components/LoadingContext';
 
 export default function Track({}) {
   const { id } = useParams();
   const { addMessage } = useContext(MessageContext);
   const [track, setTrack] = useState(null);
   const { user } = useContext(AuthContext);
+  const { start, stop } = useLoading();
 
   const fetchTrack = async (id) => {
+    start();
     const result = await getTrack(id);
+    stop();
     if (result.status === 200) {
       setTrack(result.data);
     } else {

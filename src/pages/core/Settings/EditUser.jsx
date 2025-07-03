@@ -5,12 +5,14 @@ import { AuthContext } from "components/Auth/AuthContext.jsx";
 import { useNavigate, useParams } from "react-router-dom";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { getUser, editUser } from "~/src/api/api.js";
+import { useLoading } from 'components/LoadingContext';
 
 export default function Edit_User() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, UpdateUser } = useContext(AuthContext);
   const { addMessage } = useContext(MessageContext);
+  const { start, stop } = useLoading();
   const [user2, setUser2] = useState({
     id: null,
     username: "Loading...",
@@ -26,7 +28,9 @@ export default function Edit_User() {
       navigate("/settings/users");
       return;
     }
+    start();
     const result = await getUser(id);
+    stop();
     if (result.status === 200) {
       setUser2(result.data.user);
       //console.log("User2 details: ", user2);
@@ -75,7 +79,9 @@ export default function Edit_User() {
       password: password,
     };
 
+    start();
     const response = await editUser(id, data);
+    stop();
     console.log("Response: ", response);
     if (response.status === 200) {
       addMessage({ type: "success", text: "Details updated successfully" });

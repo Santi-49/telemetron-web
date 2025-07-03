@@ -5,10 +5,12 @@ import { getUsers } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
+import { useLoading } from 'components/LoadingContext';
 
 export default function Users() {
   const { addMessage } = useContext(MessageContext);
   const navigate = useNavigate();
+  const { start, stop } = useLoading();
   const colsheader = ["id", "Username", "Email", "Role", "Permissions"];
   const colsdata = ["id", "username", "email", "role", "permissions"];
   const [users, setUsers] = useState(null);
@@ -24,14 +26,17 @@ export default function Users() {
   useEffect(() => {
     document.title = "Manage Users";
     const fetchUsers = async () => {
+      start();
       const result = await getUsers();
       if (result.status === 200) {
         setUsers(result.data.users);
       } else {
         addMessage({ type: "danger", text: "Error fetching users" });
       }
+      stop();
     };
     fetchUsers();
+
   }, []);
 
   const onRowClick = (row) => {

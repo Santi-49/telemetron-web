@@ -5,10 +5,12 @@ import { AuthContext } from "components/Auth/AuthContext.jsx";
 import { useNavigate } from "react-router-dom";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { editDetails } from "~/src/api/api.js";
+import { useLoading } from 'components/LoadingContext';
 
 export default function Edit_Details() {
   const { user, UpdateUser } = useContext(AuthContext);
   const { addMessage } = useContext(MessageContext);
+  const { start, stop } = useLoading();
   useEffect(() => {
     document.title = "Edit Details";
     clearInputFields();
@@ -36,7 +38,9 @@ export default function Edit_Details() {
       email: email,
     };
 
+    start();
     const response = await editDetails(data);
+    stop();
     console.log("Response: ", response);
     if (response.status === 200) {
       addMessage({ type: "success", text: "Details updated successfully" });

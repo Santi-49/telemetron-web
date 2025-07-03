@@ -5,9 +5,11 @@ import { AuthContext } from "components/Auth/AuthContext.jsx";
 import { useNavigate } from "react-router-dom";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { addUser } from "~/src/api/api.js";
+import { useLoading } from 'components/LoadingContext';
 
 export default function AddUser() {
   const navigate = useNavigate();
+  const { start, stop } = useLoading();
   const { user, UpdateUser } = useContext(AuthContext);
   const { addMessage } = useContext(MessageContext);
 
@@ -51,7 +53,9 @@ export default function AddUser() {
       password: password,
     };
 
+    start();
     const response = await addUser(data);
+    stop();
     console.log("Response: ", response);
     if (response.status === 200) {
       addMessage({ type: "success", text: "User added successfully" });

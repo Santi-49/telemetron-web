@@ -4,10 +4,12 @@ import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { getTracks, postTrack, deleteTrack } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
+import { useLoading } from 'components/LoadingContext';
 
 
 export default function Tracks() {
   const { addMessage } = useContext(MessageContext);
+  const { start, stop } = useLoading();
   const colsheader = ["id", "Name", "Creation", "Location", "Time Delta"];
   const colsdata = ["id", "name", "creation", "location", "time_delta"];
   const [tracks, setTracks] = useState(null);
@@ -20,7 +22,9 @@ export default function Tracks() {
   };
 
   const fetchTracks = async () => {
+    start();
     const result = await getTracks();
+    stop();
     if (result.status === 200) {
       setTracks(result.data.tracks);
     } else {

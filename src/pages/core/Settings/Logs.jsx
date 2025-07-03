@@ -5,9 +5,11 @@ import { getLogs, deleteLog, deleteAllLogs } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
 import PopUp from "components/PopUp/PopUp.jsx";
+import { useLoading } from 'components/LoadingContext';
 
 export default function Logs() {
   const { addMessage } = useContext(MessageContext);
+  const { start, stop } = useLoading();
   const colsheader = ["id", "User Id", "Username", "Action", "Comment", "Ip", "Timestamp"];
   const colsdata = ["id", "user_id", "username", "action", "comment", "ip", "timestamp"];
   const [logs, setLogs] = useState(null);
@@ -23,7 +25,9 @@ export default function Logs() {
 
 
   const fetchLogs = async () => {
+    start();
     const result = await getLogs();
+    stop();
     if (result.status === 200) {
       setLogs(result.data.logs);
     } else {
@@ -37,7 +41,9 @@ export default function Logs() {
   }, []);
 
   const Handle_Delete = async (log) => {
+    start();
     const result = await deleteLog(log["id"]);
+    stop();
     if (result.status === 200) {
       addMessage({ type: "success", text: "Log deleted" });
       fetchLogs();
@@ -47,7 +53,9 @@ export default function Logs() {
   };
 
   const handleDeleteAll = async () => {
-    const result = await deleteAllLogs(); // Assumes this function exists in your API
+    start();
+    const result = await deleteAllLogs();
+    stop();
     if (result.status === 200) {
       addMessage({ type: "success", text: "All logs deleted" });
       fetchLogs();
