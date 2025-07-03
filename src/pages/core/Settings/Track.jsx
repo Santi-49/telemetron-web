@@ -1,7 +1,7 @@
 import { useEffect, useContext, useState } from "react";
 import { useParams } from "react-router-dom";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
-import { getTrack } from "~/src/api/api.js";
+import { getTrack, getTrackGPX } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
 import Map from "components/Map/Map.jsx";
@@ -41,7 +41,50 @@ export default function Track({}) {
   let path = ["Settings", "Tracks", track ? track.track.name : "Loading..."];
   let dest = ["/settings", "/settings/tracks", `/settings/track/${id}`];
 
-  const buttons = [];
+  const track_data = {
+    label: "Download Track Data",
+    className: "btn btn-secondary",
+    onClick: async (data) => {
+      const trackDataToDownload = {
+        ...track,
+        points: undefined // Remove the points array
+      };
+      
+      const blob = new Blob([JSON.stringify(trackDataToDownload)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `track_${track.track.id}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    },
+  };
+
+  const gpx = {
+    label: "Download GPX",
+    className: "btn btn-secondary",
+    onClick: async (data) => {
+      const response = await getTrackGPX(id);
+      console.log(response);
+      if (response.status === 200) {
+        // response.data is text/plain, so we need to handle it as a Blob
+        const blob = new Blob([response.data], { type: "application/gpx+xml" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `track_${track.track.id}.gpx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    },
+  };
+
+  const buttons = [track_data, gpx];
+
 
   // Prepare map data when track is loaded
   const getMapData = (track) => {

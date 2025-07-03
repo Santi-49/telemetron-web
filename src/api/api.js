@@ -247,3 +247,13 @@ export const getTrack = async (id) => {
     const response = await getData('/track/' + id);
     return response;
 };
+
+export const getTrackGPX = async (id) => {
+    try {
+        const response = await api.get(`/track/${id}?file=true`);
+        return response;
+    } catch (error) {
+        console.error('Error fetching GPX:', error);
+        return handleApiError(error, `/track/${id}`);
+    }
+};
