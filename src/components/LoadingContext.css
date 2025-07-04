@@ -1,0 +1,20 @@
+/* Custom NProgress styles with higher z-index */
+#nprogress {
+  z-index: 10002 !important;
+}
+
+#nprogress .bar {
+  z-index: 10002 !important;
+}
+
+#nprogress .peg {
+  z-index: 10002 !important;
+}
+
+#nprogress .spinner {
+  z-index: 10002 !important;
+}
+
+#nprogress .spinner-icon {
+  z-index: 10002 !important;
+}

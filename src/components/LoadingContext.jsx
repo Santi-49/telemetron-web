@@ -1,9 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css'; // Import default styles
+import './LoadingContext.css'; // Import custom styles for z-index
 
 // Optional NProgress settings
-NProgress.configure({ showSpinner: false, trickleSpeed: 200 });
+NProgress.configure({ 
+  showSpinner: false, 
+  trickleSpeed: 200,
+  parent: 'body' // Ensure it's attached to body for proper z-index control
+});
 
 const LoadingContext = createContext();
 
