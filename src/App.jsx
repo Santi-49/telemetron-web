@@ -5,21 +5,21 @@ import Sidebar from "./components/Sidebar/Sidebar";
 import FlashMessages from "./components/FlashMessages/FlashMessages";
 import {
   About,
-  Database,
   Settings,
   Home,
   Privacy,
   CookiePolicy,
 } from "./pages/core";
+import Database from "./pages/web/Database.jsx";
 import { Change_Password } from "./pages/core";
 import "./App.css";
 import Edit_Details from "./pages/core/Settings/Edit";
 import Users from "./pages/core/Settings/Manage_Users";
 import Logs from "./pages/core/Settings/Logs";
-import Devices from "./pages/core/Settings/Devices";
-import Tracks from "./pages/core/Settings/Tracks";
-import Track from "./pages/core/Settings/Track";
-import NewTrack from "./pages/core/Settings/NewTrack.jsx";
+import Devices from "./pages/web/Settings/Devices";
+import Tracks from "./pages/web/Settings/Tracks";
+import Track from "./pages/web/Settings/Track";
+import NewTrack from "./pages/web/Settings/NewTrack.jsx";
 import Login from "./pages/core/Login";
 import { setGlobalAddMessage } from "./api/api";
 import ProtectedRoute from "./components/Auth/ProtectedRoute";
