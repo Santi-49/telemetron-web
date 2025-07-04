@@ -13,7 +13,7 @@ export default function Sidebar({ toggleTheme }) {
 
   useEffect(() => {
     const path = location.pathname.split("/")[1];
-    setSelectedOption(path || "home");
+    setSelectedOption(path || "live");
   }, [location]);
 
   const handleToggle = () => {
@@ -43,38 +43,27 @@ export default function Sidebar({ toggleTheme }) {
         <ul>
           <Link to="/">
             <li
-              id="home"
+              id="live"
               className={`option ${
-                selectedOption === "home" ? "selected" : ""
+                selectedOption === "live" ? "selected" : ""
               }`}
-              onClick={() => handleSelect("home")}
+              onClick={() => handleSelect("live")}
             >
-              <img className="icon" src="/ima/home.svg" alt="Home" />
-              <span className="text">Home</span>
+              <img className="icon" src="/ima/live.svg" alt="live" />
+              <span className="text">Stream</span>
             </li>
           </Link>
-          <Link to="/about">
+          
+          <Link to="/sessions">
             <li
-              id="about"
+              id="sessions"
               className={`option ${
-                selectedOption === "about" ? "selected" : ""
+                selectedOption === "sessions" ? "selected" : ""
               }`}
-              onClick={() => handleSelect("about")}
+              onClick={() => handleSelect("sessions")}
             >
-              <img className="icon" src="/ima/about.svg" alt="About" />
-              <span className="text">About</span>
-            </li>
-          </Link>
-          <Link to="/database">
-            <li
-              id="database"
-              className={`option ${
-                selectedOption === "database" ? "selected" : ""
-              }`}
-              onClick={() => handleSelect("database")}
-            >
-              <img className="icon" src="/ima/database.svg" alt="Database" />
-              <span className="text">Database</span>
+              <img className="icon" src="/ima/database.svg" alt="sessions" />
+              <span className="text">Sessions</span>
             </li>
           </Link>
           <Link to="/settings">
@@ -103,6 +92,18 @@ export default function Sidebar({ toggleTheme }) {
               </li>
             </Link>
           </ProtectedComponent>
+          <Link to="/about">
+            <li
+              id="about"
+              className={`option ${
+                selectedOption === "about" ? "selected" : ""
+              }`}
+              onClick={() => handleSelect("about")}
+            >
+              <img className="icon" src="/ima/about.svg" alt="About" />
+              <span className="text">About</span>
+            </li>
+          </Link>
         </ul>
         <ul id="logout">
           <a href="#" onClick={handleLogout}>

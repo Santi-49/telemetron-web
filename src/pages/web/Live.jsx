@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 
-export default function Home() {
+export default function Live() {
   useEffect(() => {
-    document.title = "Home - My App";
+    document.title = "Live Stream";
   }, []);
 
   return (
     <header>
-      <h1>Home</h1>
+      <h1>Live Stream</h1>
     </header>
   );
 }

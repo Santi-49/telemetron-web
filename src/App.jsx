@@ -3,14 +3,8 @@ import { MessageContext } from "./components/FlashMessages/MessageContext.jsx";
 import { Routes, Route } from "react-router-dom";
 import Sidebar from "./components/Sidebar/Sidebar";
 import FlashMessages from "./components/FlashMessages/FlashMessages";
-import {
-  About,
-  Settings,
-  Home,
-  Privacy,
-  CookiePolicy,
-} from "./pages/core";
-import Database from "./pages/web/Database.jsx";
+import { About, Settings, Privacy, CookiePolicy } from "./pages/core";
+import Sessions from "./pages/web/Sessions.jsx";
 import { Change_Password } from "./pages/core";
 import "./App.css";
 import Edit_Details from "./pages/core/Settings/Edit";
@@ -20,6 +14,7 @@ import Devices from "./pages/web/Settings/Devices";
 import Tracks from "./pages/web/Settings/Tracks";
 import Track from "./pages/web/Settings/Track";
 import NewTrack from "./pages/web/Settings/NewTrack.jsx";
+import Live from "./pages/web/Live.jsx";
 import Login from "./pages/core/Login";
 import { setGlobalAddMessage } from "./api/api";
 import ProtectedRoute from "./components/Auth/ProtectedRoute";
@@ -65,13 +60,13 @@ export default function App() {
                 <Sidebar />
                 <div className="content">
                   <Routes>
-                    <Route path="/" element={<Home />} />
+                    <Route path="/" element={<Live />} />
                     <Route path="/about" element={<About />} />
                     <Route
-                      path="/database"
+                      path="/sessions"
                       element={
                         <ProtectedRoute requiredAuthLevel={2} redirectTo="/">
-                          <Database />
+                          <Sessions />
                         </ProtectedRoute>
                       }
                     />
@@ -147,7 +142,10 @@ export default function App() {
                     <Route
                       path="/settings/track/:id"
                       element={
-                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/settings/track">
+                        <ProtectedRoute
+                          requiredAuthLevel={3}
+                          redirectTo="/settings/track"
+                        >
                           <Track />
                         </ProtectedRoute>
                       }
@@ -155,7 +153,10 @@ export default function App() {
                     <Route
                       path="/settings/tracks/new"
                       element={
-                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/settings/track">
+                        <ProtectedRoute
+                          requiredAuthLevel={3}
+                          redirectTo="/settings/track"
+                        >
                           <NewTrack />
                         </ProtectedRoute>
                       }

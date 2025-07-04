@@ -1,9 +1,9 @@
 import Table from "components/Table/Table";
 import { useEffect } from "react";
 
-export default function Database() {
+export default function Sessions() {
   useEffect(() => {
-    document.title = "Database";
+    document.title = "Sessions";
   }, []);
 
   let headers = ["Name", "Surname", "Age"];
@@ -21,9 +21,9 @@ export default function Database() {
   return (
     <>
       <header>
-        <h1>Database page</h1>
+        <h1>Sessions</h1>
       </header>
-      <p>Welcome to the Database page!</p>
+      <p>Welcome to the Sessions page!</p>
       <Table
         headers={headers}
         cols={cols}
