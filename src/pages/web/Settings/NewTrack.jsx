@@ -168,7 +168,7 @@ export default function NewTrack({}) {
       const checkpoints = data.checkpoints.map((checkpoint, index) => ({
         name: checkpoint.name || `Checkpoint ${index + 1}`,
         type: checkpoint.type || "sector",
-        number: checkpoint.number || index + 1,
+        number: checkpoint.number || index + 1, // Preserve original number or assign based on index
         previous: checkpoint.previous || null, // Add previous field
         points: checkpoint.points.map((point) => ({
           lat: point.lat,
@@ -198,7 +198,7 @@ export default function NewTrack({}) {
       setTrack(trackData);
 
       // Update checkpoint counter based on highest number
-      const maxNumber = Math.max(...checkpoints.map((cp) => cp.number), 0);
+      const maxNumber = Math.max(...checkpoints.map((cp, index) => index + 1), 0);
       setCheckpointCounter(maxNumber + 1);
 
       // If there are checkpoints, center map on first checkpoint
@@ -260,7 +260,7 @@ export default function NewTrack({}) {
     const newCheckpoint = {
       name: checkpointName,
       type: selectedCheckpointType,
-      number: checkpointCounter,
+      number: track.checkpoints.length + 1, // Auto-assign based on position
       previous: null, // Initialize with null
       points: currentCheckpointPoints.map((point) => ({
         lat: point.lat,
@@ -268,10 +268,14 @@ export default function NewTrack({}) {
       })),
     };
 
-    setTrack((prev) => ({
-      ...prev,
-      checkpoints: [...prev.checkpoints, newCheckpoint],
-    }));
+    setTrack((prev) => {
+      const newCheckpoints = [...prev.checkpoints, newCheckpoint];
+      // Update all numbers to ensure consistency
+      return {
+        ...prev,
+        checkpoints: updateCheckpointNumbers(newCheckpoints),
+      };
+    });
 
     setCurrentCheckpointPoints([]);
     setIsCreatingCheckpoint(false);
@@ -293,21 +297,43 @@ export default function NewTrack({}) {
     });
   };
 
+  // Update checkpoint numbers to match their position in the array
+  const updateCheckpointNumbers = (checkpoints) => {
+    return checkpoints.map((checkpoint, index) => ({
+      ...checkpoint,
+      number: index + 1,
+    }));
+  };
+
   // Delete checkpoint
   const deleteCheckpoint = (checkpointIndex) => {
-    setTrack((prev) => ({
-      ...prev,
-      checkpoints: prev.checkpoints.filter(
-        (_, index) => index !== checkpointIndex
-      ),
-    }));
+    setTrack((prev) => {
+      const deletedCheckpointName = prev.checkpoints[checkpointIndex].name;
+      const updatedCheckpoints = prev.checkpoints
+        .filter((_, index) => index !== checkpointIndex)
+        .map(checkpoint => {
+          // Remove the deleted checkpoint from any previous lists
+          if (checkpoint.previous && checkpoint.previous.includes(deletedCheckpointName)) {
+            const updatedPrevious = checkpoint.previous.filter(prevName => prevName !== deletedCheckpointName);
+            return {
+              ...checkpoint,
+              previous: updatedPrevious.length > 0 ? updatedPrevious : null
+            };
+          }
+          return checkpoint;
+        });
+      
+      // Update numbers after deletion
+      return {
+        ...prev,
+        checkpoints: updateCheckpointNumbers(updatedCheckpoints),
+      };
+    });
     addMessage({
       type: "info",
       text: "Checkpoint deleted",
     });
   };
-
-  
 
   // Edit checkpoint name
   const editCheckpointName = (checkpointIndex, newName) => {
@@ -334,50 +360,29 @@ export default function NewTrack({}) {
       return;
     }
 
-    setTrack((prev) => ({
-      ...prev,
-      checkpoints: prev.checkpoints.map((checkpoint, index) =>
-        index === checkpointIndex
-          ? { ...checkpoint, name: newName.trim() }
-          : checkpoint
-      ),
-    }));
-  };
-
-  // Edit checkpoint number with validation
-  const editCheckpointNumber = (checkpointIndex, newNumber) => {
-    const number = parseInt(newNumber);
-
-    if (isNaN(number) || number < 1) {
-      addMessage({
-        type: "danger",
-        text: "Checkpoint number must be a positive number",
+    setTrack((prev) => {
+      const oldName = prev.checkpoints[checkpointIndex].name;
+      const updatedCheckpoints = prev.checkpoints.map((checkpoint, index) => {
+        if (index === checkpointIndex) {
+          // Update the checkpoint being renamed
+          return { ...checkpoint, name: newName.trim() };
+        } else if (checkpoint.previous && checkpoint.previous.includes(oldName)) {
+          // Update any checkpoint that has the old name in its previous list
+          return {
+            ...checkpoint,
+            previous: checkpoint.previous.map(prevName => 
+              prevName === oldName ? newName.trim() : prevName
+            )
+          };
+        }
+        return checkpoint;
       });
-      return;
-    }
 
-    // Check if number is already used by another checkpoint
-    const isDuplicate = track.checkpoints.some(
-      (checkpoint, index) =>
-        index !== checkpointIndex && checkpoint.number === number
-    );
-
-    if (isDuplicate) {
-      addMessage({
-        type: "danger",
-        text: `Checkpoint number ${number} is already in use`,
-      });
-      return;
-    }
-
-    setTrack((prev) => ({
-      ...prev,
-      checkpoints: prev.checkpoints.map((checkpoint, index) =>
-        index === checkpointIndex
-          ? { ...checkpoint, number: number }
-          : checkpoint
-      ),
-    }));
+      return {
+        ...prev,
+        checkpoints: updatedCheckpoints,
+      };
+    });
   };
 
   // Edit checkpoint previous with validation
@@ -648,7 +653,6 @@ export default function NewTrack({}) {
     if (!isCreatingCheckpoint) {
       // Show dropdown for adding checkpoints
       baseButtons.push(addCheckpointDropdown);
-
     } else {
       // Show complete and cancel buttons when creating checkpoint
       baseButtons.push(completeCheckpointBtn);
@@ -739,12 +743,11 @@ export default function NewTrack({}) {
         <div className="checkpoints-table-container mt-4">
           <h5>Checkpoints</h5>
           <Table
-            headers={["#", "Type", "Name", "Number", "Previous", "Points"]}
+            headers={["#", "Type", "Name", "Previous", "Points"]}
             cols={[
               "index",
               "typeComponent",
               "nameInput",
-              "numberInput",
               "previousInput",
               "pointsCount",
             ]}
@@ -769,16 +772,6 @@ export default function NewTrack({}) {
                   placeholder="Enter checkpoint name"
                 />
               ),
-              numberInput: (
-                <input
-                  type="number"
-                  className="form-control form-control-sm"
-                  value={checkpoint.number}
-                  onChange={(e) => editCheckpointNumber(index, e.target.value)}
-                  min="1"
-                  style={{ width: "80px" }}
-                />
-              ),
               previousInput: (
                 <PopUp
                   title="Select Previous Checkpoints"
@@ -789,7 +782,7 @@ export default function NewTrack({}) {
                         : "Select Previous"}
                     </button>
                   }
-                  width="400px"
+                  width="500px"
                   submitButtons={[
                     {
                       label: "Accept",
@@ -808,7 +801,7 @@ export default function NewTrack({}) {
                       data-bs-toggle="dropdown"
                       aria-expanded="false"
                     >
-                      Select multiple options
+                      Select multiple options for {checkpoint.name}
                     </button>
                     <ul
                       className="dropdown-menu whide-dropdown"
