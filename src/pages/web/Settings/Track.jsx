@@ -1,4 +1,4 @@
-import { useEffect, useContext, useState } from "react";
+import { useEffect, useContext, useState, use } from "react";
 import { useParams } from "react-router-dom";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { getTrack, getTrackGPX } from "~/src/api/api.js";
@@ -41,6 +41,9 @@ export default function Track({}) {
   useEffect(() => {
     if (track) {
       document.title = `Track ${track.track.name}`;
+    }
+    else {
+      document.title = "Loading Track";
     }
   }, [track]);
 
@@ -159,6 +162,14 @@ export default function Track({}) {
     return colors[type] || "secondary";
   };
 
+  // Get checkpoint name by number
+  const getCheckpointNameByNumber = (number) => {
+    const checkpoint = track?.checkpoints?.find(
+      (cp, index) => index + 1 === number
+    );
+    return checkpoint ? checkpoint.name : `Checkpoint ${number}`;
+  };
+
   return (
     <>
       <Header_Route
@@ -168,7 +179,7 @@ export default function Track({}) {
         fixed={true}
       />
 
-      {track ? (
+      {track && (
         <>
           {/* Track Details Display */}
           <div className="track-details alert alert-light mb-3">
@@ -188,6 +199,35 @@ export default function Track({}) {
                   type="text"
                   className="form-control"
                   value={track.track.location}
+                  readOnly
+                />
+              </div>
+            </div>
+            <div className="row mt-3">
+              <div className="col-md-4">
+                <label className="form-label">Creation Date</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={track.track.creation ? new Date(track.track.creation).toLocaleDateString() : 'Not specified'}
+                  readOnly
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label">Length</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={track.track.length ? `${track.track.length} m` : 'Not specified'}
+                  readOnly
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label">Elevation Gain</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={track.track.elevation_gain ? `${track.track.elevation_gain} m` : 'Not specified'}
                   readOnly
                 />
               </div>
@@ -243,9 +283,24 @@ export default function Track({}) {
               />
             </div>
           )}
+
+          {/* Sectors Table */}
+          {track.sectors && track.sectors.length > 0 && (
+            <div className="sectors-table-container mt-4">
+              <h5>Sectors</h5>
+              <Table
+                headers={["Name", "Start Checkpoint", "End Checkpoint"]}
+                cols={["name", "startCheckpoint", "endCheckpoint"]}
+                rows={track.sectors.map((sector, index) => ({
+                  name: sector.name,
+                  startCheckpoint: `${sector.start}. ${getCheckpointNameByNumber(sector.start)}`,
+                  endCheckpoint: `${sector.end}. ${getCheckpointNameByNumber(sector.end)}`,
+                }))}
+                isLoading={false}
+              />
+            </div>
+          )}
         </>
-      ) : (
-        <div className="loading">Loading Track...</div>
       )}
     </>
   );

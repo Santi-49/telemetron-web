@@ -1,7 +1,7 @@
 import { useEffect, useContext, useState, use } from "react";
 import { useParams } from "react-router-dom";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
-import { getTrack, getTrackGPX, postTrack } from "~/src/api/api.js";
+import { postTrack } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
 import Map from "components/Map/Map.jsx";
@@ -16,6 +16,7 @@ export default function NewTrack({}) {
     name: "New Track",
     location: "Unknown",
     checkpoints: [],
+    sectors: [],
   });
   const [lines, setLines] = useState([]);
   const [gpxTrackLines, setGpxTrackLines] = useState([]);
@@ -162,13 +163,14 @@ export default function NewTrack({}) {
         name: data.track.name || "New Track",
         location: data.track.location || "Unknown",
         checkpoints: [],
+        sectors: data.sectors || [],
       };
 
       // Process checkpoints
       const checkpoints = data.checkpoints.map((checkpoint, index) => ({
         name: checkpoint.name || `Checkpoint ${index + 1}`,
         type: checkpoint.type || "sector",
-        number: checkpoint.number || index + 1, // Preserve original number or assign based on index
+        number: index + 1, // Always assign sequential numbers based on array position
         previous: checkpoint.previous || null, // Add previous field
         points: checkpoint.points.map((point) => ({
           lat: point.lat,
@@ -194,11 +196,36 @@ export default function NewTrack({}) {
 
       trackData.checkpoints = checkpoints;
 
+      // Process sectors and validate checkpoint references
+      let validSectors = [];
+      if (data.sectors && Array.isArray(data.sectors)) {
+        validSectors = data.sectors
+          .map((sector) => ({
+            name: sector.name || `Sector ${validSectors.length + 1}`,
+            start: sector.start,
+            end: sector.end,
+          }))
+          .filter((sector) => {
+            // Validate that start and end checkpoint numbers are valid
+            return (
+              sector.start >= 1 &&
+              sector.start <= checkpoints.length &&
+              sector.end >= 1 &&
+              sector.end <= checkpoints.length &&
+              sector.start !== sector.end
+            );
+          });
+      }
+      trackData.sectors = validSectors;
+
       // Update track state
       setTrack(trackData);
 
       // Update checkpoint counter based on highest number
-      const maxNumber = Math.max(...checkpoints.map((cp, index) => index + 1), 0);
+      const maxNumber = Math.max(
+        ...checkpoints.map((cp, index) => index + 1),
+        0
+      );
       setCheckpointCounter(maxNumber + 1);
 
       // If there are checkpoints, center map on first checkpoint
@@ -209,7 +236,7 @@ export default function NewTrack({}) {
 
       addMessage({
         type: "success",
-        text: `Track data loaded successfully: ${trackData.name} with ${checkpoints.length} checkpoints`,
+        text: `Track data loaded successfully: ${trackData.name} with ${checkpoints.length} checkpoints and ${validSectors.length} sectors`,
       });
     } catch (error) {
       console.error("Error parsing JSON:", error);
@@ -309,29 +336,68 @@ export default function NewTrack({}) {
   const deleteCheckpoint = (checkpointIndex) => {
     setTrack((prev) => {
       const deletedCheckpointName = prev.checkpoints[checkpointIndex].name;
+      const deletedCheckpointNumber = checkpointIndex + 1;
+
       const updatedCheckpoints = prev.checkpoints
         .filter((_, index) => index !== checkpointIndex)
-        .map(checkpoint => {
+        .map((checkpoint) => {
           // Remove the deleted checkpoint from any previous lists
-          if (checkpoint.previous && checkpoint.previous.includes(deletedCheckpointName)) {
-            const updatedPrevious = checkpoint.previous.filter(prevName => prevName !== deletedCheckpointName);
+          if (
+            checkpoint.previous &&
+            checkpoint.previous.includes(deletedCheckpointName)
+          ) {
+            const updatedPrevious = checkpoint.previous.filter(
+              (prevName) => prevName !== deletedCheckpointName
+            );
             return {
               ...checkpoint,
-              previous: updatedPrevious.length > 0 ? updatedPrevious : null
+              previous: updatedPrevious.length > 0 ? updatedPrevious : null,
             };
           }
           return checkpoint;
         });
-      
+
+      // Update sector references
+      const updatedSectors = prev.sectors
+        .map((sector) => {
+          let newStart = sector.start;
+          let newEnd = sector.end;
+
+          // If sector references the deleted checkpoint, we need to handle it
+          if (
+            sector.start === deletedCheckpointNumber ||
+            sector.end === deletedCheckpointNumber
+          ) {
+            // Remove sectors that reference the deleted checkpoint
+            return null;
+          }
+
+          // Adjust checkpoint numbers for sectors that reference checkpoints after the deleted one
+          if (sector.start > deletedCheckpointNumber) {
+            newStart = sector.start - 1;
+          }
+          if (sector.end > deletedCheckpointNumber) {
+            newEnd = sector.end - 1;
+          }
+
+          return {
+            ...sector,
+            start: newStart,
+            end: newEnd,
+          };
+        })
+        .filter((sector) => sector !== null); // Remove null sectors
+
       // Update numbers after deletion
       return {
         ...prev,
         checkpoints: updateCheckpointNumbers(updatedCheckpoints),
+        sectors: updatedSectors,
       };
     });
     addMessage({
       type: "info",
-      text: "Checkpoint deleted",
+      text: "Checkpoint deleted and sector references updated",
     });
   };
 
@@ -366,13 +432,16 @@ export default function NewTrack({}) {
         if (index === checkpointIndex) {
           // Update the checkpoint being renamed
           return { ...checkpoint, name: newName.trim() };
-        } else if (checkpoint.previous && checkpoint.previous.includes(oldName)) {
+        } else if (
+          checkpoint.previous &&
+          checkpoint.previous.includes(oldName)
+        ) {
           // Update any checkpoint that has the old name in its previous list
           return {
             ...checkpoint,
-            previous: checkpoint.previous.map(prevName => 
+            previous: checkpoint.previous.map((prevName) =>
               prevName === oldName ? newName.trim() : prevName
-            )
+            ),
           };
         }
         return checkpoint;
@@ -406,6 +475,144 @@ export default function NewTrack({}) {
     return track.checkpoints.map((checkpoint) => checkpoint.name);
   };
 
+  // Sector management functions
+  const addSector = () => {
+    if (track.checkpoints.length < 2) {
+      addMessage({
+        type: "danger",
+        text: "At least 2 checkpoints are needed to create a sector",
+      });
+      return;
+    }
+
+    // Generate unique sector name
+    let sectorName = `Sector ${track.sectors.length + 1}`;
+    let counter = 1;
+    while (
+      track.sectors.some(
+        (sector) => sector.name.toLowerCase() === sectorName.toLowerCase()
+      )
+    ) {
+      sectorName = `Sector ${track.sectors.length + 1} (${counter})`;
+      counter++;
+    }
+
+    const newSector = {
+      name: sectorName,
+      start: 1, // Default to first checkpoint number
+      end: 2, // Default to second checkpoint number
+    };
+
+    setTrack((prev) => ({
+      ...prev,
+      sectors: [...prev.sectors, newSector],
+    }));
+
+    addMessage({
+      type: "success",
+      text: "New sector added",
+    });
+  };
+
+  const deleteSector = (sectorIndex) => {
+    setTrack((prev) => ({
+      ...prev,
+      sectors: prev.sectors.filter((_, index) => index !== sectorIndex),
+    }));
+    addMessage({
+      type: "info",
+      text: "Sector deleted",
+    });
+  };
+
+  const editSectorName = (sectorIndex, newName) => {
+    if (!newName.trim()) {
+      addMessage({
+        type: "danger",
+        text: "Sector name cannot be empty",
+      });
+      return;
+    }
+
+    // Check if name is already used by another sector
+    const isDuplicate = track.sectors.some(
+      (sector, index) =>
+        index !== sectorIndex &&
+        sector.name.trim().toLowerCase() === newName.trim().toLowerCase()
+    );
+
+    if (isDuplicate) {
+      addMessage({
+        type: "danger",
+        text: `Sector name "${newName.trim()}" is already in use`,
+      });
+      return;
+    }
+
+    setTrack((prev) => ({
+      ...prev,
+      sectors: prev.sectors.map((sector, index) =>
+        index === sectorIndex ? { ...sector, name: newName.trim() } : sector
+      ),
+    }));
+  };
+
+  const editSectorStart = (sectorIndex, checkpointNumber) => {
+    const currentSector = track.sectors[sectorIndex];
+    
+    // Check if the new start-end pair would be unique
+    if (!isSectorPairUnique(checkpointNumber, currentSector.end, sectorIndex)) {
+      addMessage({
+        type: "danger",
+        text: `A sector with start checkpoint ${checkpointNumber} and end checkpoint ${currentSector.end} already exists`,
+      });
+      return;
+    }
+
+    setTrack((prev) => ({
+      ...prev,
+      sectors: prev.sectors.map((sector, index) =>
+        index === sectorIndex ? { ...sector, start: checkpointNumber } : sector
+      ),
+    }));
+  };
+
+  const editSectorEnd = (sectorIndex, checkpointNumber) => {
+    const currentSector = track.sectors[sectorIndex];
+    
+    // Check if the new start-end pair would be unique
+    if (!isSectorPairUnique(currentSector.start, checkpointNumber, sectorIndex)) {
+      addMessage({
+        type: "danger",
+        text: `A sector with start checkpoint ${currentSector.start} and end checkpoint ${checkpointNumber} already exists`,
+      });
+      return;
+    }
+
+    setTrack((prev) => ({
+      ...prev,
+      sectors: prev.sectors.map((sector, index) =>
+        index === sectorIndex ? { ...sector, end: checkpointNumber } : sector
+      ),
+    }));
+  };
+
+  // Get checkpoint name by number
+  const getCheckpointNameByNumber = (number) => {
+    const checkpoint = track.checkpoints.find(
+      (cp, index) => index + 1 === number
+    );
+    return checkpoint ? checkpoint.name : `Checkpoint ${number}`;
+  };
+
+  // Check if a sector start-end pair is unique
+  const isSectorPairUnique = (start, end, excludeIndex = -1) => {
+    return !track.sectors.some((sector, index) => {
+      if (index === excludeIndex) return false; // Skip the sector being edited
+      return sector.start === start && sector.end === end;
+    });
+  };
+
   const Create_Track = {
     label: "Create Track",
     className: "btn btn-primary",
@@ -430,6 +637,48 @@ export default function NewTrack({}) {
         addMessage({ type: "danger", text: "GPX file is required" });
         return;
       }
+
+      // Validate sectors
+      for (let i = 0; i < track.sectors.length; i++) {
+        const sector = track.sectors[i];
+        if (sector.start === sector.end) {
+          addMessage({
+            type: "danger",
+            text: `Sector "${sector.name}" cannot have the same start and end checkpoint`,
+          });
+          return;
+        }
+        if (sector.start < 1 || sector.start > track.checkpoints.length) {
+          addMessage({
+            type: "danger",
+            text: `Sector "${sector.name}" has invalid start checkpoint`,
+          });
+          return;
+        }
+        if (sector.end < 1 || sector.end > track.checkpoints.length) {
+          addMessage({
+            type: "danger",
+            text: `Sector "${sector.name}" has invalid end checkpoint`,
+          });
+          return;
+        }
+      }
+
+      // Check for duplicate sector pairs
+      const sectorPairs = new Set();
+      for (let i = 0; i < track.sectors.length; i++) {
+        const sector = track.sectors[i];
+        const pairKey = `${sector.start}-${sector.end}`;
+        if (sectorPairs.has(pairKey)) {
+          addMessage({
+            type: "danger",
+            text: `Duplicate sector found: Multiple sectors have the same start (${sector.start}) and end (${sector.end}) checkpoints`,
+          });
+          return;
+        }
+        sectorPairs.add(pairKey);
+      }
+
       start();
       console.log("Creating track with data:", track);
       const result = await postTrack(track, gpxFile);
@@ -623,6 +872,12 @@ export default function NewTrack({}) {
     onClick: cancelCheckpoint,
   };
 
+  const addSectorBtn = {
+    label: "Add Sector",
+    className: "btn btn-outline-success",
+    onClick: addSector,
+  };
+
   const clearGPX = {
     label: "Clear GPX",
     className: "btn btn-outline-danger",
@@ -653,6 +908,10 @@ export default function NewTrack({}) {
     if (!isCreatingCheckpoint) {
       // Show dropdown for adding checkpoints
       baseButtons.push(addCheckpointDropdown);
+      // Show add sector button if there are checkpoints
+      if (track.checkpoints.length >= 2) {
+        baseButtons.push(addSectorBtn);
+      }
     } else {
       // Show complete and cancel buttons when creating checkpoint
       baseButtons.push(completeCheckpointBtn);
@@ -860,6 +1119,61 @@ export default function NewTrack({}) {
               originalIndex: index, // Store original index for deletion
             }))}
             onDelete={(row) => deleteCheckpoint(row.originalIndex)}
+            isLoading={false}
+          />
+        </div>
+      )}
+
+      {/* Sectors Table */}
+      {track.sectors.length > 0 && !isCreatingCheckpoint && (
+        <div className="sectors-table-container mt-4">
+          <h5>Sectors</h5>
+          <Table
+            headers={["Name", "Start Checkpoint", "End Checkpoint"]}
+            cols={["nameInput", "startSelect", "endSelect"]}
+            rows={track.sectors.map((sector, index) => ({
+              nameInput: (
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  value={sector.name}
+                  onChange={(e) => editSectorName(index, e.target.value)}
+                  placeholder="Enter sector name"
+                />
+              ),
+              startSelect: (
+                <select
+                  className="form-select form-select-sm"
+                  value={sector.start}
+                  onChange={(e) =>
+                    editSectorStart(index, parseInt(e.target.value))
+                  }
+                >
+                  {track.checkpoints.map((checkpoint, cpIndex) => (
+                    <option key={cpIndex} value={cpIndex + 1}>
+                      {cpIndex + 1}. {checkpoint.name}
+                    </option>
+                  ))}
+                </select>
+              ),
+              endSelect: (
+                <select
+                  className="form-select form-select-sm"
+                  value={sector.end}
+                  onChange={(e) =>
+                    editSectorEnd(index, parseInt(e.target.value))
+                  }
+                >
+                  {track.checkpoints.map((checkpoint, cpIndex) => (
+                    <option key={cpIndex} value={cpIndex + 1}>
+                      {cpIndex + 1}. {checkpoint.name}
+                    </option>
+                  ))}
+                </select>
+              ),
+              originalIndex: index, // Store original index for deletion
+            }))}
+            onDelete={(row) => deleteSector(row.originalIndex)}
             isLoading={false}
           />
         </div>

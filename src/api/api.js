@@ -260,6 +260,9 @@ export const postTrack = async (track, file) => {
     if (track.checkpoints) {
         formData.append('checkpoints', JSON.stringify(track.checkpoints));
     }
+    if (track.sectors) {
+        formData.append('sectors', JSON.stringify(track.sectors));
+    }
     formData.append('file', file);
     try {
         const response = await api.post('/track', formData, {
