@@ -19,7 +19,6 @@ export default function Track({}) {
   // Define filters for the checkpoint table
   const filters = {
     name: { type: "text" },
-    number: { type: "number" },
   };
 
   const fetchTrack = async (id) => {
@@ -207,17 +206,16 @@ export default function Track({}) {
             <div className="checkpoints-table-container mt-4">
               <h5>Checkpoints</h5>
               <Table
-                headers={["#", "Type", "Name", "Number", "Previous", "Points"]}
+                headers={["#", "Type", "Name", "Previous", "Points"]}
                 cols={[
                   "index",
                   "typeComponent",
                   "name",
-                  "number",
                   "previous",
                   "pointsCount",
                 ]}
                 rows={track.checkpoints.map((checkpoint, index) => ({
-                  index: index + 1,
+                  index: checkpoint.number,
                   typeComponent: (
                     <span
                       className="badge"
@@ -229,7 +227,6 @@ export default function Track({}) {
                     </span>
                   ),
                   name: checkpoint.name,
-                  number: checkpoint.number,
                   previous: checkpoint.previous
                     ? Array.isArray(checkpoint.previous)
                       ? checkpoint.previous.join(", ")

@@ -1,6 +1,6 @@
 // MapWithStyles.tsx
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -9,9 +9,19 @@ import {
   Polyline,
   LayersControl,
   useMapEvents,
+  useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./Map.css";
+
+// Utility function to detect mobile devices
+const isMobileDevice = () => {
+  return (
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent
+    ) || window.innerWidth <= 768
+  );
+};
 
 import L from "leaflet";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
@@ -25,6 +35,99 @@ let DefaultIcon = L.icon({
 L.Marker.prototype.options.icon = DefaultIcon;
 
 const { BaseLayer } = LayersControl;
+
+// Map Control Handler Component
+function MapControlHandler({ onCtrlStateChange, mobileToggleActive }) {
+  const map = useMap();
+
+  useEffect(() => {
+    let isCtrlPressed = false;
+    const isMobile = isMobileDevice();
+
+    const enableMapInteractions = () => {
+      map.scrollWheelZoom.enable();
+      map.dragging.enable();
+      map.doubleClickZoom.enable();
+      map.boxZoom.enable();
+      map.keyboard.enable();
+    };
+
+    const disableMapInteractions = () => {
+      map.scrollWheelZoom.disable();
+      map.dragging.disable();
+      map.doubleClickZoom.disable();
+      map.boxZoom.disable();
+      map.keyboard.disable();
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.ctrlKey && !isCtrlPressed && !isMobile) {
+        isCtrlPressed = true;
+        // Enable map interactions immediately
+        enableMapInteractions();
+        
+        // Notify parent component (this can be async)
+        if (onCtrlStateChange) {
+          onCtrlStateChange(true);
+        }
+      }
+    };
+
+    const handleKeyUp = (e) => {
+      if (!e.ctrlKey && isCtrlPressed && !isMobile) {
+        isCtrlPressed = false;
+        // Disable map interactions immediately
+        disableMapInteractions();
+
+        // Notify parent component (this can be async)
+        if (onCtrlStateChange) {
+          onCtrlStateChange(false);
+        }
+      }
+    };
+
+    const handleBlur = () => {
+      // Disable interactions when window loses focus
+      if (isCtrlPressed && !isMobile) {
+        isCtrlPressed = false;
+        disableMapInteractions();
+
+        // Notify parent component (this can be async)
+        if (onCtrlStateChange) {
+          onCtrlStateChange(false);
+        }
+      }
+    };
+
+    if (isMobile) {
+      // Handle mobile toggle state
+      if (mobileToggleActive) {
+        enableMapInteractions();
+      } else {
+        disableMapInteractions();
+      }
+    } else {
+      // Desktop: Add event listeners and initially disable interactions
+      document.addEventListener("keydown", handleKeyDown, { passive: true });
+      document.addEventListener("keyup", handleKeyUp, { passive: true });
+      window.addEventListener("blur", handleBlur, { passive: true });
+
+      // Initially disable all interactions for desktop
+      disableMapInteractions();
+    }
+
+    // Cleanup function
+    return () => {
+      if (!isMobile) {
+        document.removeEventListener("keydown", handleKeyDown);
+        document.removeEventListener("keyup", handleKeyUp);
+        window.removeEventListener("blur", handleBlur);
+      }
+    };
+  }, [map, onCtrlStateChange, mobileToggleActive]);
+
+  return null;
+}
 
 // Map Click Handler Component
 function MapClickHandler({ onMapClick, isClickMode }) {
@@ -53,19 +156,58 @@ export default function Map({
   isClickMode = false,
 }) {
   const lineOptions = { color: "red" };
+  const [isCtrlActive, setIsCtrlActive] = useState(false);
+  const [mobileToggleActive, setMobileToggleActive] = useState(false);
+  const isMobile = isMobileDevice();
+
+  const handleCtrlStateChange = (isActive) => {
+    setIsCtrlActive(isActive);
+  };
+
+  const handleMobileToggle = () => {
+    const newState = !mobileToggleActive;
+    setMobileToggleActive(newState);
+    setIsCtrlActive(newState);
+  };
 
   return (
-    <div className={`map ${isClickMode ? "map-click-mode" : ""}`}>
+    <div
+      className={`map ${isClickMode ? "map-click-mode" : ""} ${
+        isCtrlActive ? "map-ctrl-active" : ""
+      } ${isMobile ? "map-mobile" : ""}`}
+    >
+      {/* Mobile Toggle Button */}
+      {isMobile && (
+        <button
+          className={`mobile-map-toggle ${mobileToggleActive ? "active" : ""}`}
+          onClick={handleMobileToggle}
+          aria-label="Toggle map interactions"
+        >
+          <span className="toggle-icon">
+            {mobileToggleActive ? "🔓" : "🔒"}
+          </span>
+          <span className="toggle-text">
+            {mobileToggleActive ? "Map Unlocked" : "Tap to Unlock Map"}
+          </span>
+        </button>
+      )}
       <MapContainer
         className="map"
         center={center}
         zoom={zoom}
-        maxZoom={18.4}
+        maxZoom={20}
         style={{ height: "100%", width: "100%" }}
-        scrollWheelZoom={true}
+        scrollWheelZoom={false}
+        dragging={false}
+        doubleClickZoom={false}
+        boxZoom={false}
         keyboard={false}
         attributionControl={false}
       >
+        <MapControlHandler
+          onCtrlStateChange={handleCtrlStateChange}
+          mobileToggleActive={mobileToggleActive}
+        />
         <MapClickHandler onMapClick={onMapClick} isClickMode={isClickMode} />
         <LayersControl position="topright">
           {/* OpenStreetMap Standard */}
