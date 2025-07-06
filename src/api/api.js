@@ -29,11 +29,150 @@ const api = axios.create({
     timeout: 10000 // 10 second timeout
 });
 
+// Cache management functions
+const CACHE_NAME = 'telemetron-api-cache';
+
+const generateCacheKey = (config) => {
+    const url = config.baseURL + config.url;
+    const params = config.params ? JSON.stringify(config.params) : '';
+    return `${config.method}-${url}-${params}`;
+};
+
+const isCacheSupported = () => {
+    return 'caches' in window && window.isSecureContext;
+};
+
+const getCachedResponse = async (cacheKey) => {
+    try {
+        if (isCacheSupported()) {
+            const cache = await caches.open(CACHE_NAME);
+            const cachedResponse = await cache.match(cacheKey);
+            if (cachedResponse) {
+                const cacheData = await cachedResponse.json();
+                const now = Date.now();
+                if (cacheData.expiry && now < cacheData.expiry) {
+                    return cacheData.response;
+                } else {
+                    await cache.delete(cacheKey);
+                }
+            }
+        } else {
+            // localStorage fallback
+            return getLocalStorageCache(cacheKey);
+        }
+    } catch (error) {
+        console.warn('Error reading from cache:', error);
+    }
+    return null;
+};
+
+const setCachedResponse = async (cacheKey, response, timeoutMinutes) => {
+    try {
+        if (isCacheSupported() && timeoutMinutes) {
+            const cache = await caches.open(CACHE_NAME);
+            const expiry = Date.now() + (timeoutMinutes * 60 * 1000);
+            const cacheData = {
+                response: response,
+                expiry: expiry
+            };
+            
+            const cacheResponse = new Response(JSON.stringify(cacheData), {
+                headers: { 'Content-Type': 'application/json' }
+            });
+            
+            await cache.put(cacheKey, cacheResponse);
+            console.log('Response cached successfully for:', cacheKey);
+        } else if (timeoutMinutes) {
+            // localStorage fallback
+            setLocalStorageCache(cacheKey, response, timeoutMinutes);
+        }
+    } catch (error) {
+        console.warn('Error writing to cache:', error);
+    }
+};
+
+// localStorage fallback functions
+const getLocalStorageCache = (cacheKey) => {
+    try {
+        const cached = localStorage.getItem(`api_cache_${cacheKey}`);
+        if (cached) {
+            const cacheData = JSON.parse(cached);
+            if (Date.now() < cacheData.expiry) {
+                return cacheData.response;
+            } else {
+                localStorage.removeItem(`api_cache_${cacheKey}`);
+            }
+        }
+    } catch (error) {
+        console.warn('Error reading localStorage cache:', error);
+    }
+    return null;
+};
+
+const setLocalStorageCache = (cacheKey, response, timeoutMinutes) => {
+    try {
+        const expiry = Date.now() + (timeoutMinutes * 60 * 1000);
+        const cacheData = {
+            response: response,
+            expiry: expiry
+        };
+        localStorage.setItem(`api_cache_${cacheKey}`, JSON.stringify(cacheData));
+        console.log('Response cached in localStorage for:', cacheKey);
+    } catch (error) {
+        console.warn('localStorage cache failed:', error);
+    }
+};
+
+const clearAllCache = async () => {
+    try {
+        if (isCacheSupported()) {
+            await caches.delete(CACHE_NAME);
+            console.log('Cache API cache cleared');
+        }
+        
+        // Clear localStorage cache as well
+        const keys = Object.keys(localStorage);
+        keys.forEach(key => {
+            if (key.startsWith('api_cache_')) {
+                localStorage.removeItem(key);
+            }
+        });
+        console.log('localStorage cache cleared');
+    } catch (error) {
+        console.warn('Error clearing cache:', error);
+    }
+};
+
+// Export cache management function for external use
+export const clearApiCache = clearAllCache;
+
 // Add a request interceptor to include the token in the headers
-api.interceptors.request.use(config => {
+api.interceptors.request.use(async config => {
     // Skip adding authorization header for login requests
     if (config.url === '/login') {
         return config;
+    }
+
+    // Check for cached response for GET requests only
+    if (config.method === 'get') {
+        console.log('Checking cache for:', config.url);
+        const cacheKey = generateCacheKey(config);
+        const cachedResponse = await getCachedResponse(cacheKey);
+        if (!cachedResponse) {
+            console.log('No cached response found for:', config.url);
+        }
+        else {
+            console.log('Cached response:', cachedResponse);
+        }
+
+        if (cachedResponse) {
+            console.log('Returning cached response for:', config.url);
+            // Return a promise that resolves with the cached response
+            return Promise.reject({
+                cached: true,
+                response: cachedResponse
+            });
+        }
     }
     
     const token = localStorage.getItem('token');
@@ -46,8 +185,19 @@ api.interceptors.request.use(config => {
 });
 
 // Update the response interceptor to handle response logic
-api.interceptors.response.use(response => {
+api.interceptors.response.use(async response => {
     const data = response.data;
+
+    const cacheTimeout = response.headers['api-cache']
+
+    if (cacheTimeout && response.config.method === 'get') {
+        const timeoutMinutes = parseInt(cacheTimeout);
+        if (!isNaN(timeoutMinutes) && timeoutMinutes > 0) {
+            const cacheKey = generateCacheKey(response.config);
+            await setCachedResponse(cacheKey, response, timeoutMinutes);
+            console.log(`Cached response for ${response.config.url} with timeout: ${timeoutMinutes} minutes`);
+        }
+    }
 
     if (data && data.type && globalAddMessage) {
         globalAddMessage({ type: data.type, text: data.message });
@@ -60,6 +210,11 @@ api.interceptors.response.use(response => {
 
     return response;
 }, error => {
+    // Handle cached responses
+    if (error.cached && error.response) {
+        return Promise.resolve(error.response);
+    }
+
     if (!error.response) {
         console.error('Server is offline or unreachable.');
         if (globalAddMessage) {
@@ -68,6 +223,8 @@ api.interceptors.response.use(response => {
     } else if (error.response.status === 401 && error.response.data.msg === "Token has expired") {
         console.warn('Token has expired. Removing from local storage.');
         localStorage.removeItem('token');
+        // Clear cache when token expires
+        clearAllCache();
     } else if (error.response && error.response.data && error.response.data.error && globalAddMessage) {
         globalAddMessage({ type: 'info', text: error.response.data.error });
     }
@@ -123,7 +280,7 @@ export const login = async (data) => {
 
 export const identity = async () => {
     const response = await getData('/id');
-    if (response && response.request && response.request.status === 200) {
+    if (response && response.data && response.data.user) {
         return response.data.user;
     } else {
         return null;
@@ -131,10 +288,29 @@ export const identity = async () => {
 };
 
 export const logout = async () => {
-    const response = await postData('/logout');
-    console.log("Logout response: ", response);
-    localStorage.removeItem('token');
-    return;
+    try {
+        const response = await api.post('/logout');
+        console.log("Logout response: ", response);
+        localStorage.removeItem('token');
+        
+        // Clear all cached API responses using the new cache management
+        await clearAllCache();
+        
+        // Clear axios cache if any interceptors are using it
+        // Reset axios defaults to clear any cached headers
+        delete api.defaults.headers.common['Authorization'];
+        
+        return response;
+    } catch (error) {
+        console.error('Logout error:', error);
+        // Still remove token and clear caches even if logout request fails
+        localStorage.removeItem('token');
+        
+        // Clear caches even on error
+        await clearAllCache();
+        
+        return handleApiError(error, '/logout');
+    }
 };
 
 export const changeTheme = async (data) => {
