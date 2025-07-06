@@ -4,8 +4,6 @@
 
 
 # Features
-- Track Sectors DB table
-- Sectors table
 - Track elevation data plot
 - Track Stats (elv gain, length, max slope, min slope,...)
 
@@ -16,3 +14,7 @@
 - Lap time plot (x axis: finish time, y axis: lap time, series: drivers)
 - Speed accross lap (x axis: length, y axis: speed + last lap speed)
 - Map with last 10 secs of positions
+
+# Done
+- Track Sectors DB table
+- Sectors table
