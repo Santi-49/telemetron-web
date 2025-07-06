@@ -86,8 +86,8 @@ export default function Edit_User() {
     if (response.status === 200) {
       addMessage({ type: "success", text: "Details updated successfully" });
       navigate("/settings/users");
-    } else if (response.data && response.data.message) {
-      addMessage({ type: "danger", text: response.data.message });
+    } else if (response.data && response.data.error) {
+      addMessage({ type: "danger", text: response.data.error });
     } else {
       addMessage({ type: "danger", text: "Error updating details" });
     }

@@ -46,8 +46,8 @@ export default function Edit_Details() {
       addMessage({ type: "success", text: "Details updated successfully" });
       clearInputFields();
       UpdateUser();
-    } else if (response.data && response.data.message) {
-      addMessage({ type: "danger", text: response.data.message });
+    } else if (response.data && response.data.error) {
+      addMessage({ type: "danger", text: response.data.error });
     } else {
       addMessage({ type: "danger", text: "Error updating details" });
     }

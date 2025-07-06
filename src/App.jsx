@@ -5,6 +5,7 @@ import Sidebar from "./components/Sidebar/Sidebar";
 import FlashMessages from "./components/FlashMessages/FlashMessages";
 import { About, Settings, Privacy, CookiePolicy } from "./pages/core";
 import Sessions from "./pages/web/Sessions.jsx";
+import Session from "./pages/web/Session.jsx";
 import { Change_Password } from "./pages/core";
 import "./App.css";
 import Edit_Details from "./pages/core/Settings/Edit";
@@ -67,6 +68,14 @@ export default function App() {
                       element={
                         <ProtectedRoute requiredAuthLevel={2} redirectTo="/">
                           <Sessions />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/session/:id"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={2} redirectTo="/">
+                          <Session />
                         </ProtectedRoute>
                       }
                     />

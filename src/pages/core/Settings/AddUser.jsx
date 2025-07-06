@@ -60,8 +60,8 @@ export default function AddUser() {
     if (response.status === 200) {
       addMessage({ type: "success", text: "User added successfully" });
       navigate("/settings/users")
-    } else if (response.data && response.data.message) {
-      addMessage({ type: "danger", text: response.data.message });
+    } else if (response.data && response.data.error) {
+      addMessage({ type: "danger", text: response.data.error });
     } else {
       addMessage({ type: "danger", text: "Error adding User" });
     }

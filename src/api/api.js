@@ -68,37 +68,15 @@ api.interceptors.response.use(response => {
     } else if (error.response.status === 401 && error.response.data.msg === "Token has expired") {
         console.warn('Token has expired. Removing from local storage.');
         localStorage.removeItem('token');
-    } else if (error.response && error.response.data && error.response.data.message && globalAddMessage) {
-        //globalAddMessage({ type: 'info', text: error.response.data.message });
+    } else if (error.response && error.response.data && error.response.data.error && globalAddMessage) {
+        globalAddMessage({ type: 'info', text: error.response.data.error });
     }
     return Promise.reject(error);
 });
 
-// 3. Add request caching for GET requests
-const cache = new Map();
-const CACHE_DURATION = 60000; // 1 minute
-
-const getData = async (endpoint, use_cache = false) => {
+const getData = async (endpoint) => {
     try {
-        if (use_cache && cache) {    
-            const cacheKey = endpoint;
-            const cachedItem = cache.get(cacheKey);
-            
-            if (cachedItem && (Date.now() - cachedItem.timestamp < CACHE_DURATION)) {
-                console.log(`Cache hit for ${cacheKey}`);
-                return cachedItem.response;
-            }
-        }
-        
         const response = await api.get(endpoint);
-
-        if (use_cache) {
-            const cacheKey = endpoint;
-            cache.set(cacheKey, { 
-                response, 
-                timestamp: Date.now() 
-            });
-        }
         return response;
     } catch (error) {
         return handleApiError(error, endpoint);
@@ -144,7 +122,7 @@ export const login = async (data) => {
 };
 
 export const identity = async () => {
-    const response = await getData('/id', true);
+    const response = await getData('/id');
     if (response && response.request && response.request.status === 200) {
         return response.data.user;
     } else {
@@ -275,4 +253,19 @@ export const postTrack = async (track, file) => {
         console.error('Error posting track:', error);
         return handleApiError(error, '/track');
     }
+};
+
+export const getSessions = async () => {
+    const response = await getData('/session');
+    return response;
+};
+
+export const getSession = async (id) => {
+    const response = await getData('/session/' + id);
+    return response;
+};
+
+export const deleteSession = async (id) => {
+    const response = await deleteData('/session/' + id);
+    return response;
 };

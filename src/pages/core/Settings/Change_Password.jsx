@@ -57,8 +57,8 @@ export default function Change_Password() {
       addMessage({ type: "success", text: "Password changed successfully" });
       event.target.reset(); // Clear the input fields after successful change
     }
-    else if (response.data && response.data.message) {
-      addMessage({ type: "danger", text: response.data.message });
+    else if (response.data && response.data.error) {
+      addMessage({ type: "danger", text: response.data.error });
     } else {
       addMessage({ type: "danger", text: "Error changing password" });
     }
