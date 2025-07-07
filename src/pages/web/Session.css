@@ -32,6 +32,11 @@
   padding: 10px;
 }
 
+/* Table grid item background color */
+.grid-stack-item[gs-id="SessionTable"] .grid-stack-item-content {
+  background-color: var(--primary-col);
+}
+
 .grid-stack-item-content { 
   background-color: var(--bg-secondary); 
   border-radius: 10px;

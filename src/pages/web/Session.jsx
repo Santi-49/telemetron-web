@@ -1,7 +1,7 @@
 import Table from "components/Table/Table";
-import { useEffect, useState, useContext, useRef } from "react";
+import { useEffect, useState, useContext, useRef, use } from "react";
 import { useParams } from "react-router-dom";
-import { getSession } from "~/src/api/api.js";
+import { getSession, getTrack } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { useLoading } from "components/LoadingContext";
@@ -13,6 +13,8 @@ import WrappedTable from "components/Table/index.jsx";
 import WrappedLapTimePlot from "components/LapTimePlot/index.jsx";
 import WrappedSpeedDistancePlot from "components/SpeedDistancePlot/index.jsx";
 import "./Session.css";
+import Map from "components/Map/Map.jsx";
+import { getMapData } from "./Settings/track.js"; 
 
 export default function Session() {
   const { id } = useParams();
@@ -28,6 +30,8 @@ export default function Session() {
   const [positionData, setPositionData] = useState([]); // For speed-distance plot
   const [activeFilters, setActiveFilters] = useState([]); // Track the active filters as array
   const [lapTypes, setLapTypes] = useState([]); // Store unique lap types
+  const [track, setTrack] = useState(null);
+  const [mapData, setMapData] = useState(null);
 
   // Define the component map for GridStack
   const COMPONENT_MAP = {
@@ -132,10 +136,31 @@ export default function Session() {
         addMessage(
           addMessage({ type: "danger", text: "Failed to fetch session" })
         );
+      } else {
+        console.log("Fetched session:", response.data.session);
+        return response.data.session;
       }
     };
     fetchSessions();
   }, []);
+
+  useEffect(() => {
+    if (session && session.track_id) {
+      const fetchTrack = async (id) => {
+        start();
+        const result = await getTrack(id);
+        if (result.status === 200) {
+          setTrack(result.data);
+          setMapData(getMapData(result.data));
+        } else {
+          addMessage({ type: "danger", text: "Error fetching track" });
+        }
+        stop();
+      };
+
+      fetchTrack(session.track_id);
+    }
+  }, [session]);
 
   useEffect(() => {
     if (session) {
@@ -479,6 +504,16 @@ export default function Session() {
           </div>
         )}
       </DataContext.Provider>
+      {mapData ? (
+        <Map
+          className="track-map"
+          center={mapData.center}
+          polylines={mapData.polylines}
+          waypoints={mapData.waypoints}
+        />
+      ) : (
+        <div>Loading map...</div>
+      )}
     </>
   );
 }
