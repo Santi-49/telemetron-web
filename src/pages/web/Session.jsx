@@ -6,6 +6,8 @@ import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { useLoading } from "components/LoadingContext";
 import LapTimePlot from "components/LapTimePlot/LapTimePlot.jsx";
+import SpeedDistancePlot from "components/SpeedDistancePlot/SpeedDistancePlot.jsx";
+import "./Session.css";
 
 export default function Session() {
   const { id } = useParams();
@@ -28,6 +30,7 @@ export default function Session() {
     "show",
   ]);
   const [data, setData] = useState([]);
+  const [positionData, setPositionData] = useState([]); // For speed-distance plot
   const [activeFilters, setActiveFilters] = useState([]); // Track the active filters as array
   const [lapTypes, setLapTypes] = useState([]); // Store unique lap types
 
@@ -103,7 +106,13 @@ export default function Session() {
         laps: processedLaps,
       };
       setData([processedData]);
-      //console.log("Processed data for plot:", processedData);
+
+      // Process position data for the speed-distance plot
+      const processedPositionData = {
+        device_name: session ? session.device_name : "Loading...",
+        laps: laps,
+      };
+      setPositionData([processedPositionData]);
     }
   }, [selectedLaps]);
 
@@ -282,7 +291,17 @@ export default function Session() {
         columnRenderers={columnRenderers}
         getRowClassName={getRowClassName}
       />
-      <LapTimePlot data={data} />
+      <div className="plots-container">
+        <div className="plot-section">
+          <h3>Lap Time Analysis</h3>
+          <LapTimePlot data={data} />
+        </div>
+
+        <div className="plot-section">
+          <h3>Speed vs Distance Analysis</h3>
+          <SpeedDistancePlot data={positionData} />
+        </div>
+      </div>
     </>
   );
 }

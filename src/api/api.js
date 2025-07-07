@@ -56,7 +56,8 @@ api.interceptors.request.use(async config => {
             // Note: We use a special property to identify this as a cached response
             return Promise.reject({
                 cached: true,
-                response: cachedResponse
+                response: cachedResponse.data,
+                statusCode: cachedResponse.statusCode
             });
         }
     }
@@ -82,7 +83,7 @@ api.interceptors.response.use(async response => {
         const timeoutSeconds = parseInt(cacheTimeout);
         if (!isNaN(timeoutSeconds) && timeoutSeconds > 0) {
             const cacheKey = generateCacheKey(response.config);
-            await setCachedResponse(cacheKey, response.data, timeoutSeconds);
+            await setCachedResponse(cacheKey, response.data, timeoutSeconds, response.status);
         }
     }
 
@@ -100,7 +101,11 @@ api.interceptors.response.use(async response => {
 }, error => {
     // Handle cached responses - this is our custom flow for cache hits
     if (error.cached && error.response) {
-        return Promise.resolve({ data: error.response, cached: true });
+        return Promise.resolve({ 
+            data: error.response, 
+            cached: true, 
+            status: error.statusCode || 200 
+        });
     }
 
     // Handle connection and auth errors

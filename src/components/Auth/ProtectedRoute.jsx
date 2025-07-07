@@ -18,7 +18,6 @@ export default function ProtectedRoute({
   useEffect(() => {
     const validateUserAccess = async () => {
       const id = await identity();
-      console.log("User ID from identity:", id);
       if (!id) {
         navigate("/login");
       } else {

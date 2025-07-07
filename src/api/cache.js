@@ -61,7 +61,10 @@ export const getCachedResponse = async (cacheKey) => {
                 const now = Date.now();
                 
                 if (cacheData.expiry && now < cacheData.expiry) {
-                    return cacheData.response;
+                    return {
+                        data: cacheData.response,
+                        statusCode: cacheData.statusCode || 200 // Default to 200 for backward compatibility
+                    };
                 } else {
                     // Remove expired cache
                     await cache.delete(request);
@@ -82,9 +85,10 @@ export const getCachedResponse = async (cacheKey) => {
  * @param {string} cacheKey - The cache key
  * @param {Object} response - The response to cache
  * @param {number} timeoutSeconds - Cache expiry time in seconds
+ * @param {number} statusCode - The HTTP status code of the response
  * @returns {Promise<void>}
  */
-export const setCachedResponse = async (cacheKey, response, timeoutSeconds) => {
+export const setCachedResponse = async (cacheKey, response, timeoutSeconds, statusCode = 200) => {
     if (!timeoutSeconds || timeoutSeconds <= 0) {
         return; // Don't cache if no valid timeout
     }
@@ -95,7 +99,8 @@ export const setCachedResponse = async (cacheKey, response, timeoutSeconds) => {
             const expiry = Date.now() + (timeoutSeconds * 1000);
             const cacheData = {
                 response: response,
-                expiry: expiry
+                expiry: expiry,
+                statusCode: statusCode
             };
             
             const cacheResponse = new Response(JSON.stringify(cacheData), {
@@ -106,7 +111,7 @@ export const setCachedResponse = async (cacheKey, response, timeoutSeconds) => {
             await cache.put(request, cacheResponse);
         } else {
             // localStorage fallback
-            setLocalStorageCache(cacheKey, response, timeoutSeconds);
+            setLocalStorageCache(cacheKey, response, timeoutSeconds, statusCode);
         }
     } catch (error) {
         console.warn('Error writing to cache:', error);
@@ -124,7 +129,10 @@ const getLocalStorageCache = (cacheKey) => {
         if (cached) {
             const cacheData = JSON.parse(cached);
             if (Date.now() < cacheData.expiry) {
-                return cacheData.response;
+                return {
+                    data: cacheData.response,
+                    statusCode: cacheData.statusCode || 200 // Default to 200 for backward compatibility
+                };
             } else {
                 localStorage.removeItem(`${LOCALSTORAGE_PREFIX}${cacheKey}`);
             }
@@ -140,13 +148,15 @@ const getLocalStorageCache = (cacheKey) => {
  * @param {string} cacheKey - The cache key
  * @param {Object} response - The response to cache
  * @param {number} timeoutSeconds - Cache expiry time in seconds
+ * @param {number} statusCode - The HTTP status code of the response
  */
-const setLocalStorageCache = (cacheKey, response, timeoutSeconds) => {
+const setLocalStorageCache = (cacheKey, response, timeoutSeconds, statusCode = 200) => {
     try {
         const expiry = Date.now() + (timeoutSeconds * 1000);
         const cacheData = {
             response: response,
-            expiry: expiry
+            expiry: expiry,
+            statusCode: statusCode
         };
         localStorage.setItem(`${LOCALSTORAGE_PREFIX}${cacheKey}`, JSON.stringify(cacheData));
     } catch (error) {
