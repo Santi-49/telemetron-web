@@ -25,3 +25,18 @@ border-radius: 5px;
 .filter-icon:hover {
   content: url('/ima/filter_off.svg');
 }
+
+tr.selected-row {
+  background-color: var(--secondary-col) !important;
+}
+
+tr.selected-row:hover {
+  background-color: var(--secondary-col) !important;
+  color: inherit !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+tr.selected-row td {
+  background-color: inherit !important;
+}

@@ -19,6 +19,8 @@ export default function Table({
   isLoading,
   loading_length = 5,
   filter_types,
+  columnRenderers,
+  getRowClassName,
 }) {
   const [displayRows, setDisplayRows] = useState(rows || []);
   const [showFilter, setShowFilter] = useState(null);
@@ -169,10 +171,16 @@ export default function Table({
                 <tr
                   key={`row-${rowIndex}`}
                   onClick={() => handleClick(row)}
-                  className={onRowClick ? "clickable-row" : ""}
+                  className={`${onRowClick ? "clickable-row" : ""} ${
+                    getRowClassName ? getRowClassName(row) : ""
+                  }`.trim()}
                 >
                   {cols.map((col, cellIndex) => (
-                    <td key={`cell-${rowIndex}-${cellIndex}`}>{row[col]}</td>
+                    <td key={`cell-${rowIndex}-${cellIndex}`}>
+                      {columnRenderers && columnRenderers[col]
+                        ? columnRenderers[col](row)
+                        : row[col]}
+                    </td>
                   ))}
                   {onDelete && (
                     <td>

@@ -11,6 +11,7 @@ export default function Session() {
   const [session, setSession] = useState(null);
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();
+  const [selectedLaps, setSelectedLaps] = useState({}); // Key lap id
 
   let path = ["Sessions", session ? session.name : "Loading..."];
   let dest = ["/sessions", `/session/${id}`];
@@ -25,21 +26,40 @@ export default function Session() {
       stop();
       if (response.status !== 200) {
         console.error("Failed to fetch session:", response);
-        addMessage(addMessage({ type: "danger", text: "Failed to fetch session" }));
+        addMessage(
+          addMessage({ type: "danger", text: "Failed to fetch session" })
+        );
       }
     };
     fetchSessions();
   }, []);
 
-  let headers = ["#", "Lap Time", "Type", "Comment"];
-  let cols = ["number", "time_delta", "type", "comment"];
+  let headers = ["#", "Lap Time", "Type", "Comment", "Show"];
+  let cols = ["number", "time_delta", "type", "comment", "show"];
   const filters = {
-    number: { type: "number"},
+    number: { type: "number" },
     type: { type: "multi-select" },
   };
 
   function onRowClick(row) {
     console.log(row);
+    // Toggle selection state
+    setSelectedLaps((prev) => ({
+      ...prev,
+      [row.id]: !prev[row.id],
+    }));
+  }
+
+  function renderShowColumn(row) {
+    return selectedLaps[row.id] ? "✓" : "";
+  }
+
+  const columnRenderers = {
+    show: renderShowColumn,
+  };
+
+  function getRowClassName(row) {
+    return selectedLaps[row.id] ? "selected-row" : "";
   }
 
   return (
@@ -54,10 +74,12 @@ export default function Session() {
         headers={headers}
         cols={cols}
         rows={session ? session.laps : []}
-        isLoading={!(session)}
+        isLoading={!session}
         loading_length={10}
         onRowClick={onRowClick}
         filter_types={filters}
+        columnRenderers={columnRenderers}
+        getRowClassName={getRowClassName}
       />
     </>
   );
