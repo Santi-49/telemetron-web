@@ -40,7 +40,7 @@ export default function Session() {
       start();
       const response = await getSession(id);
       setSession(response.data.session || null);
-      //console.log("Session data:", response.data.session);
+      console.log("Session data:", response.data.session);
       stop();
       if (response.status !== 200) {
         console.error("Failed to fetch session:", response);
