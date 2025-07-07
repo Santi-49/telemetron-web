@@ -47,10 +47,10 @@ export default function Sessions() {
     deleteSession(row.id)
       .then((response) => {
         if (response.status === 200) {
-          addMessage("Session deleted successfully");
+          addMessage({ type: "success", text: "Session deleted successfully" });
           setSessions(sessions.filter((session) => session.id !== row.id));
         } else {
-          addMessage("Failed to delete session");
+          addMessage({ type: "danger", text: "Failed to delete session" });
         }
       })
       .catch((error) => {
@@ -60,7 +60,7 @@ export default function Sessions() {
   }
 
   function onRowClick(row) {
-    window.location.href = `/session/${row.id}`;
+    window.location.href = `/sessions/${row.id}`;
   }
 
   return (

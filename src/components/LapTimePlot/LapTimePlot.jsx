@@ -1,0 +1,233 @@
+import React, { useState, useContext, useRef, useEffect, memo } from "react";
+import CanvasJSReact from "@canvasjs/react-charts";
+import { ThemeContext } from "components/ThemeContext";
+import PropTypes from "prop-types";
+import "./LapTimePlot.css";
+
+// Use memo to prevent unnecessary re-renders
+const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
+  const chartRef = useRef(null);
+  const { theme } = useContext(ThemeContext);
+
+  // Default theme settings based on app theme
+  const themeSettings = {
+    dark: {
+      theme: "dark2",
+      backgroundColor: "transparent",
+      colors: [
+        "#4A90E2",
+        "#E94B3C",
+        "#F39C12",
+        "#27AE60",
+        "#9B59B6",
+        "#E67E22",
+        "#1ABC9C",
+        "#F1C40F",
+      ],
+    },
+    light: {
+      theme: "light1",
+      backgroundColor: "transparent",
+      colors: [
+        "#0077B6",
+        "#DC3545",
+        "#FD7E14",
+        "#198754",
+        "#6F42C1",
+        "#D63384",
+        "#20C997",
+        "#FFC107",
+      ],
+    },
+  };
+
+  const [chartOptions, setChartOptions] = useState({
+    animationEnabled: true,
+    exportEnabled: true,
+    theme:
+      theme === "dark" ? themeSettings.dark.theme : themeSettings.light.theme,
+    backgroundColor:
+      theme === "dark"
+        ? themeSettings.dark.backgroundColor
+        : themeSettings.light.backgroundColor,
+    title: {
+      text: title,
+      fontSize: 30,
+      fontFamily: "Ubuntu, Arial, sans-serif",
+    },
+    axisY: {
+      title: "Lap Time",
+      titleFontSize: 20,
+      labelFontSize: 15,
+      includeZero: true,
+      margin: 50,
+      labelFormatter: function (e) {
+        // Format as MM:SS.SSS
+        const minutes = Math.floor(e.value / 60);
+        const seconds = (e.value % 60).toFixed(3);
+        return `${minutes}:${seconds.padStart(6, "0")}`;
+      },
+    },
+    axisX: {
+      title: "End Time",
+      titleFontSize: 20,
+      labelFontSize: 15,
+      valueFormatString: "HH:mm:ss",
+    },
+    toolTip: {
+      shared: false,
+      fontSize: 14,
+      fontFamily: "Ubuntu, Arial, sans-serif",
+      contentFormatter: function (e) {
+        const entry = e.entries[0];
+        const dataPoint = entry.dataPoint;
+        const lapTime = dataPoint.y;
+        const minutes = Math.floor(lapTime / 60);
+        const seconds = (lapTime % 60).toFixed(3);
+        const formattedTime = `${minutes}:${seconds.padStart(6, "0")}`;
+
+        return `<div style="padding: 8px;">
+          <strong>${entry.dataSeries.name}</strong><br/>
+          <strong>Lap Time:</strong> ${formattedTime}<br/>
+          <strong>Type:</strong> ${dataPoint.type || "N/A"}<br/>
+          <strong>End Time:</strong> ${new Date(
+            dataPoint.x
+          ).toLocaleTimeString()}<br/>
+          <strong>Lap Number:</strong> ${dataPoint.number || "N/A"}
+        </div>`;
+      },
+    },
+    legend: {
+      cursor: "pointer",
+      fontSize: 20,
+      fontFamily: "Ubuntu, Arial, sans-serif",
+      itemclick: function (e) {
+        if (
+          typeof e.dataSeries.visible === "undefined" ||
+          e.dataSeries.visible
+        ) {
+          e.dataSeries.visible = false;
+        } else {
+          e.dataSeries.visible = true;
+        }
+        e.chart.render();
+      },
+    },
+    data: [],
+  });
+
+  // Process data and update chart when data changes
+  useEffect(() => {
+    if (!data || !Array.isArray(data)) {
+      setChartOptions((prev) => ({
+        ...prev,
+        data: [],
+      }));
+      return;
+    }
+
+    const currentColors =
+      theme === "dark" ? themeSettings.dark.colors : themeSettings.light.colors;
+
+    // Find the maximum lap time to set axis range with buffer
+    let maxLapTime = 0;
+
+    // Process data and find maximum lap time
+    const processedData = data.map((deviceData, index) => {
+      const color = currentColors[index % currentColors.length];
+
+      // Process laps data to create data points
+      const dataPoints =
+        deviceData.laps?.map((lap, index) => {
+          // Update max lap time if this lap is higher
+          if (lap.time_delta > maxLapTime) {
+            maxLapTime = lap.time_delta;
+          }
+
+          return {
+            x: new Date(lap.end_time),
+            y: lap.time_delta,
+            type: lap.type,
+            number: index + 1, // Add lap number
+          };
+        }) || [];
+
+      // Sort by end_time to ensure proper line connection
+      dataPoints.sort((a, b) => a.x - b.x);
+
+      return {
+        type: "line",
+        name: deviceData.device_name || `Device ${index + 1}`,
+        color: color,
+        markerType: "circle",
+        markerSize: 10,
+        lineThickness: 3,
+        showInLegend: true,
+        dataPoints: dataPoints,
+      };
+    });
+
+    // Add 15% margin on top of the maximum value
+    const axisYMaximum = maxLapTime > 0 ? maxLapTime * 1.15 : undefined;
+
+    setChartOptions((prev) => ({
+      ...prev,
+      data: processedData,
+      axisY: {
+        ...prev.axisY,
+        maximum: axisYMaximum,
+      },
+    }));
+  }, [data, theme]);
+
+  // Update theme when theme context changes
+  useEffect(() => {
+    setChartOptions((prev) => ({
+      ...prev,
+      theme:
+        theme === "dark" ? themeSettings.dark.theme : themeSettings.light.theme,
+      backgroundColor:
+        theme === "dark"
+          ? themeSettings.dark.backgroundColor
+          : themeSettings.light.backgroundColor,
+    }));
+  }, [theme]);
+
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    return (
+      <div className="lap-time-plot-empty">
+        <p>No lap time data available</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="lap-time-plot-container">
+      <CanvasJSReact.CanvasJSChart
+        options={chartOptions}
+        containerProps={{ width: "100%", height: "100%" }}
+        ref={chartRef}
+      />
+    </div>
+  );
+});
+
+LapTimePlot.displayName = "LapTimePlot";
+
+LapTimePlot.propTypes = {
+  data: PropTypes.arrayOf(
+    PropTypes.shape({
+      device_name: PropTypes.string.isRequired,
+      laps: PropTypes.arrayOf(
+        PropTypes.shape({
+          time_delta: PropTypes.number.isRequired,
+          end_time: PropTypes.string.isRequired,
+          type: PropTypes.string,
+        })
+      ).isRequired,
+    })
+  ),
+  title: PropTypes.string,
+};
+
+export default LapTimePlot;

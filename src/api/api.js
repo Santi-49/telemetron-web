@@ -66,11 +66,11 @@ const getCachedResponse = async (cacheKey) => {
     return null;
 };
 
-const setCachedResponse = async (cacheKey, response, timeoutMinutes) => {
+const setCachedResponse = async (cacheKey, response, timeoutSeconds) => {
     try {
-        if (isCacheSupported() && timeoutMinutes) {
+        if (isCacheSupported() && timeoutSeconds) {
             const cache = await caches.open(CACHE_NAME);
-            const expiry = Date.now() + (timeoutMinutes * 60 * 1000);
+            const expiry = Date.now() + (timeoutSeconds * 1000);
             const cacheData = {
                 response: response,
                 expiry: expiry
@@ -81,10 +81,10 @@ const setCachedResponse = async (cacheKey, response, timeoutMinutes) => {
             });
             
             await cache.put(cacheKey, cacheResponse);
-            console.log('Response cached successfully for:', cacheKey);
-        } else if (timeoutMinutes) {
+            //console.log('Response cached successfully for:', cacheKey);
+        } else if (timeoutSeconds) {
             // localStorage fallback
-            setLocalStorageCache(cacheKey, response, timeoutMinutes);
+            setLocalStorageCache(cacheKey, response, timeoutSeconds);
         }
     } catch (error) {
         console.warn('Error writing to cache:', error);
@@ -109,15 +109,15 @@ const getLocalStorageCache = (cacheKey) => {
     return null;
 };
 
-const setLocalStorageCache = (cacheKey, response, timeoutMinutes) => {
+const setLocalStorageCache = (cacheKey, response, timeoutSeconds) => {
     try {
-        const expiry = Date.now() + (timeoutMinutes * 60 * 1000);
+        const expiry = Date.now() + (timeoutSeconds * 1000);
         const cacheData = {
             response: response,
             expiry: expiry
         };
         localStorage.setItem(`api_cache_${cacheKey}`, JSON.stringify(cacheData));
-        console.log('Response cached in localStorage for:', cacheKey);
+        //console.log('Response cached in localStorage for:', cacheKey);
     } catch (error) {
         console.warn('localStorage cache failed:', error);
     }
@@ -127,7 +127,7 @@ const clearAllCache = async () => {
     try {
         if (isCacheSupported()) {
             await caches.delete(CACHE_NAME);
-            console.log('Cache API cache cleared');
+            //console.log('Cache API cache cleared');
         }
         
         // Clear localStorage cache as well
@@ -137,7 +137,7 @@ const clearAllCache = async () => {
                 localStorage.removeItem(key);
             }
         });
-        console.log('localStorage cache cleared');
+        //console.log('localStorage cache cleared');
     } catch (error) {
         console.warn('Error clearing cache:', error);
     }
@@ -155,18 +155,18 @@ api.interceptors.request.use(async config => {
 
     // Check for cached response for GET requests only
     if (config.method === 'get') {
-        console.log('Checking cache for:', config.url);
+        //console.log('Checking cache for:', config.url);
         const cacheKey = generateCacheKey(config);
         const cachedResponse = await getCachedResponse(cacheKey);
         if (!cachedResponse) {
-            console.log('No cached response found for:', config.url);
+            //console.log('No cached response found for:', config.url);
         }
         else {
-            console.log('Cached response:', cachedResponse);
+            //console.log('Cached response:', cachedResponse);
         }
 
         if (cachedResponse) {
-            console.log('Returning cached response for:', config.url);
+            //console.log('Returning cached response for:', config.url);
             // Return a promise that resolves with the cached response
             return Promise.reject({
                 cached: true,
@@ -191,11 +191,11 @@ api.interceptors.response.use(async response => {
     const cacheTimeout = response.headers['api-cache']
 
     if (cacheTimeout && response.config.method === 'get') {
-        const timeoutMinutes = parseInt(cacheTimeout);
-        if (!isNaN(timeoutMinutes) && timeoutMinutes > 0) {
+        const timeoutSeconds = parseInt(cacheTimeout);
+        if (!isNaN(timeoutSeconds) && timeoutSeconds > 0) {
             const cacheKey = generateCacheKey(response.config);
-            await setCachedResponse(cacheKey, response, timeoutMinutes);
-            console.log(`Cached response for ${response.config.url} with timeout: ${timeoutMinutes} minutes`);
+            await setCachedResponse(cacheKey, response, timeoutSeconds);
+            console.log(`Cached response for ${response.config.url} with timeout: ${timeoutSeconds} seconds`);
         }
     }
 

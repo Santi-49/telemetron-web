@@ -72,7 +72,7 @@ export default function App() {
                       }
                     />
                     <Route
-                      path="/session/:id"
+                      path="/sessions/:id"
                       element={
                         <ProtectedRoute requiredAuthLevel={2} redirectTo="/">
                           <Session />
