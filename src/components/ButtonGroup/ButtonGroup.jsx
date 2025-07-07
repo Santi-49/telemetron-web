@@ -1,9 +1,11 @@
+import React from "react";
+
 export default function ButtonGroup({ buttons, onButtonClick, divClassName }) {
   return (
     <div className={divClassName}>
       {buttons.map((button, index) =>
         button.component ? (
-          button.component
+          <React.Fragment key={index}>{button.component}</React.Fragment>
         ) : (
           <button
             key={index}

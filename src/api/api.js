@@ -38,6 +38,18 @@ const generateCacheKey = (config) => {
     return `${config.method}-${url}-${params}`;
 };
 
+// For Cache API, we need a valid Request object
+const createCacheRequest = (cacheKey) => {
+    // Extract the URL part from the cache key (remove the method prefix)
+    const parts = cacheKey.split('-');
+    const method = parts[0];
+    const url = parts.slice(1, -1).join('-'); // URL might contain hyphens
+    const params = parts[parts.length - 1];
+    
+    // Create a unique URL for this request that's valid for Cache API
+    return new Request(`${url}?cache_params=${encodeURIComponent(params)}&method=${method}`);
+};
+
 const isCacheSupported = () => {
     return 'caches' in window && window.isSecureContext;
 };
@@ -46,14 +58,15 @@ const getCachedResponse = async (cacheKey) => {
     try {
         if (isCacheSupported()) {
             const cache = await caches.open(CACHE_NAME);
-            const cachedResponse = await cache.match(cacheKey);
+            const request = createCacheRequest(cacheKey);
+            const cachedResponse = await cache.match(request);
             if (cachedResponse) {
                 const cacheData = await cachedResponse.json();
                 const now = Date.now();
                 if (cacheData.expiry && now < cacheData.expiry) {
                     return cacheData.response;
                 } else {
-                    await cache.delete(cacheKey);
+                    await cache.delete(request);
                 }
             }
         } else {
@@ -80,7 +93,8 @@ const setCachedResponse = async (cacheKey, response, timeoutSeconds) => {
                 headers: { 'Content-Type': 'application/json' }
             });
             
-            await cache.put(cacheKey, cacheResponse);
+            const request = createCacheRequest(cacheKey);
+            await cache.put(request, cacheResponse);
             //console.log('Response cached successfully for:', cacheKey);
         } else if (timeoutSeconds) {
             // localStorage fallback
@@ -194,7 +208,7 @@ api.interceptors.response.use(async response => {
         const timeoutSeconds = parseInt(cacheTimeout);
         if (!isNaN(timeoutSeconds) && timeoutSeconds > 0) {
             const cacheKey = generateCacheKey(response.config);
-            await setCachedResponse(cacheKey, response, timeoutSeconds);
+            await setCachedResponse(cacheKey, response.data, timeoutSeconds);
             console.log(`Cached response for ${response.config.url} with timeout: ${timeoutSeconds} seconds`);
         }
     }
