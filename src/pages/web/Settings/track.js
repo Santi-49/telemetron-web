@@ -51,4 +51,33 @@ const colors = {
 return colors[type] || "#800080"; // Purple for unknown types
 };
 
-export { getMapData, getCheckpointColor };
+/**
+ * Generates a distinct color based on the lap number
+ * @param {number} lapNumber - The lap number to generate a color for
+ * @returns {string} A hex color code
+ */
+const getLapColor = (lapNumber) => {
+  // Predefined array of visually distinct colors
+  const colorPalette = [
+    "#e41a1c", // Red
+    "#377eb8", // Blue
+    "#4daf4a", // Green
+    "#984ea3", // Purple
+    "#ff7f00", // Orange
+    "#ffff33", // Yellow
+    "#a65628", // Brown
+    "#f781bf", // Pink
+    "#999999", // Grey
+    "#1b9e77", // Teal
+    "#d95f02", // Burnt orange
+    "#7570b3", // Lavender
+    "#e7298a", // Magenta
+    "#66a61e", // Lime
+    "#e6ab02"  // Gold
+  ];
+  
+  // Use modulo to cycle through colors if there are more laps than colors
+  return colorPalette[(lapNumber - 1) % colorPalette.length];
+};
+
+export { getMapData, getCheckpointColor, getLapColor };

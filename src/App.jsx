@@ -13,7 +13,7 @@ import Users from "./pages/core/Settings/Manage_Users";
 import Logs from "./pages/core/Settings/Logs";
 import Devices from "./pages/web/Settings/Devices";
 import Tracks from "./pages/web/Settings/Tracks";
-import Track from "./pages/web/Settings/Track";
+import Track from "./pages/web/Settings/Track.jsx";
 import NewTrack from "./pages/web/Settings/NewTrack.jsx";
 import Live from "./pages/web/Live.jsx";
 import Login from "./pages/core/Login";

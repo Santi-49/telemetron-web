@@ -14,7 +14,11 @@ import WrappedLapTimePlot from "components/LapTimePlot/index.jsx";
 import WrappedSpeedDistancePlot from "components/SpeedDistancePlot/index.jsx";
 import "./Session.css";
 import Map from "components/Map/Map.jsx";
-import { getMapData } from "./Settings/track.js"; 
+import {
+  getMapData,
+  getCheckpointColor,
+  getLapColor,
+} from "./Settings/track.js";
 
 export default function Session() {
   const { id } = useParams();
@@ -31,6 +35,7 @@ export default function Session() {
   const [activeFilters, setActiveFilters] = useState([]); // Track the active filters as array
   const [lapTypes, setLapTypes] = useState([]); // Store unique lap types
   const [track, setTrack] = useState(null);
+  const [lapData, setLapData] = useState([]); // Store lap data if needed
   const [mapData, setMapData] = useState(null);
 
   // Define the component map for GridStack
@@ -216,6 +221,16 @@ export default function Session() {
         laps: laps,
       };
       setPositionData([processedPositionData]);
+
+      const polylines = processedPositionData.laps.map((lap, index) => ({
+        position: lap.positions.map((pos) => [pos.latitude, pos.longitude]),
+        lineOptions: {
+          color: getLapColor(lap.number),
+          weight: 3,
+        },
+        name: "Lap: " + String(lap.number),
+      }));
+      setLapData(polylines);
     }
   }, [selectedLaps]);
 
@@ -508,7 +523,7 @@ export default function Session() {
         <Map
           className="track-map"
           center={mapData.center}
-          polylines={mapData.polylines}
+          polylines={[...mapData.polylines, ...lapData]}
           waypoints={mapData.waypoints}
         />
       ) : (
