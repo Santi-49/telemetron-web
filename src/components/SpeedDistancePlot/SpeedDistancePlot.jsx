@@ -189,24 +189,29 @@ const SpeedDistancePlot = memo(
             (deviceIndex * 10 + lapIndex) % currentColors.length;
           const color = currentColors[colorIndex];
 
-          // Create data points for this lap
-          const dataPoints = lap.positions.map((position) => {
-            // Update max values for axis scaling
-            if (position.speed > maxSpeed) {
-              maxSpeed = position.speed;
-            }
-            if (position.distance > maxDistance) {
-              maxDistance = position.distance;
-            }
+          // Create data points for this lap - filter out null distance values
+          const dataPoints = lap.positions
+            .filter(
+              (position) =>
+                position.distance !== null && position.distance !== undefined
+            )
+            .map((position) => {
+              // Update max values for axis scaling
+              if (position.speed > maxSpeed) {
+                maxSpeed = position.speed;
+              }
+              if (position.distance > maxDistance) {
+                maxDistance = position.distance;
+              }
 
-            return {
-              x: position.distance,
-              y: position.speed,
-              elevation: position.elevation,
-              slope: position.slope,
-              lapNumber: lap.number,
-            };
-          });
+              return {
+                x: position.distance,
+                y: position.speed,
+                elevation: position.elevation,
+                slope: position.slope,
+                lapNumber: lap.number,
+              };
+            });
 
           // Sort by distance to ensure proper line connection
           dataPoints.sort((a, b) => a.x - b.x);

@@ -1,5 +1,5 @@
 import Table from "components/Table/Table";
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState, useContext, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { getSession } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
@@ -7,6 +7,11 @@ import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { useLoading } from "components/LoadingContext";
 import LapTimePlot from "components/LapTimePlot/LapTimePlot.jsx";
 import SpeedDistancePlot from "components/SpeedDistancePlot/SpeedDistancePlot.jsx";
+import GridStackC from "components/GridStack/GridStack";
+import { DataContext } from "components/DataContext.jsx";
+import WrappedTable from "components/Table/index.jsx";
+import WrappedLapTimePlot from "components/LapTimePlot/index.jsx";
+import WrappedSpeedDistancePlot from "components/SpeedDistancePlot/index.jsx";
 import "./Session.css";
 
 export default function Session() {
@@ -15,24 +20,101 @@ export default function Session() {
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();
   const [selectedLaps, setSelectedLaps] = useState({}); // Key lap id
-  const [headers, setHeaders] = useState([
-    "#",
-    "Lap Time",
-    "Type",
-    "Comment",
-    "Show",
-  ]);
-  const [cols, setCols] = useState([
-    "number",
-    "time_delta",
-    "type",
-    "comment",
-    "show",
-  ]);
+  const gsRef = useRef(null);
+  const [visible, setVisible] = useState(true);
+  const [headers, setHeaders] = useState(["#", "Lap Time", "Type"]);
+  const [cols, setCols] = useState(["number", "time_delta", "type"]);
   const [data, setData] = useState([]);
   const [positionData, setPositionData] = useState([]); // For speed-distance plot
   const [activeFilters, setActiveFilters] = useState([]); // Track the active filters as array
   const [lapTypes, setLapTypes] = useState([]); // Store unique lap types
+
+  // Define the component map for GridStack
+  const COMPONENT_MAP = {
+    Table: WrappedTable,
+    LapTimePlot: WrappedLapTimePlot,
+    SpeedDistancePlot: WrappedSpeedDistancePlot,
+  };
+
+  // Define grid options
+  const [gridOptions, setGridOptions] = useState(() => {
+    const savedOptions = localStorage.getItem("sessionGridOptions");
+    const colums = Math.floor((window.innerWidth - 60) / 100);
+    return savedOptions
+      ? JSON.parse(savedOptions)
+      : {
+          acceptWidgets: true,
+          margin: 8,
+          cellHeight: 60,
+          staticGrid: true, // Make grid static (not draggable)
+          column: colums,
+          children: [
+            {
+              id: "SessionTable",
+              h: 6,
+              w: colums,
+              minW: 4,
+              minH: 4,
+              content: JSON.stringify({
+                name: "Table",
+                props: {},
+              }),
+            },
+            {
+              id: "LapTimePlot",
+              h: 6,
+              w: colums / 2,
+              minW: 3,
+              minH: 4,
+              content: JSON.stringify({
+                name: "LapTimePlot",
+                props: {},
+              }),
+            },
+            {
+              id: "SpeedDistancePlot",
+              h: 6,
+              w: colums / 2,
+              minW: 3,
+              minH: 4,
+              content: JSON.stringify({
+                name: "SpeedDistancePlot",
+                props: {},
+              }),
+            },
+          ],
+        };
+  });
+
+  // Buttons for editing grid layout
+  const [editing, setEditing] = useState(false);
+  const editbtn = {
+    label: "Edit Layout",
+    className: "btn btn-secondary",
+  };
+  const savebtn = {
+    label: "Save Layout",
+    className: "btn btn-primary",
+    onClick: () => {
+      saveGridLayout();
+      setEditing(false);
+    },
+  };
+  const cancelbtn = {
+    label: "Cancel",
+    className: "btn btn-danger",
+    onClick: () => setEditing(false),
+  };
+  const resetbtn = {
+    label: "Reset Layout",
+    className: "btn btn-outline-secondary",
+    onClick: () => {
+      localStorage.removeItem("sessionGridOptions");
+      window.location.reload();
+    },
+  };
+
+  const [layoutButtons, setLayoutButtons] = useState([editbtn]);
 
   let path = ["Sessions", session ? session.name : "Loading..."];
   let dest = ["/sessions", `/session/${id}`];
@@ -58,12 +140,8 @@ export default function Session() {
   useEffect(() => {
     if (session) {
       const sectorNames = session.sectors.map((sector) => sector.name);
-      setHeaders(["#", ...sectorNames, "Lap Time", "Type", "Comment", "Show"]);
-      setCols(
-        ["number"]
-          .concat(sectorNames)
-          .concat(["time_delta", "type", "comment", "show"])
-      );
+      setHeaders(["#", ...sectorNames, "Lap Time", "Type"]);
+      setCols(["number"].concat(sectorNames).concat(["time_delta", "type"]));
 
       // Extract unique lap types from session data
       const uniqueTypes = [
@@ -130,13 +208,7 @@ export default function Session() {
     }));
   }
 
-  function renderShowColumn(row) {
-    return selectedLaps[row.id] ? "✓" : "";
-  }
-
-  const columnRenderers = {
-    show: renderShowColumn,
-  };
+  const columnRenderers = {};
 
   function getRowClassName(row) {
     return selectedLaps[row.id] ? "selected-row" : "";
@@ -270,7 +342,110 @@ export default function Session() {
         </div>
       ),
     },
+    {
+      component: (
+        <div className="btn-group layout-buttons">
+          {!editing ? (
+            <button
+              className="btn btn-secondary"
+              onClick={() => {
+                setEditing(true);
+                setLayoutButtons([resetbtn, cancelbtn, savebtn]);
+              }}
+            >
+              Edit Layout
+            </button>
+          ) : (
+            <>
+              <button
+                className="btn btn-outline-secondary"
+                onClick={() => {
+                  localStorage.removeItem("sessionGridOptions");
+                  window.location.reload();
+                }}
+              >
+                Reset
+              </button>
+              <button
+                className="btn btn-danger"
+                onClick={() => {
+                  setEditing(false);
+                  setLayoutButtons([editbtn]);
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  saveGridLayout();
+                  setEditing(false);
+                  setLayoutButtons([editbtn]);
+                }}
+              >
+                Save
+              </button>
+            </>
+          )}
+        </div>
+      ),
+    },
   ];
+
+  // Update grid options when editing changes
+  useEffect(() => {
+    setVisible(false);
+    if (editing) {
+      document.documentElement.setAttribute("data-editing", "true");
+      setGridOptions((prevOptions) => {
+        const newOptions = { ...prevOptions };
+        newOptions.staticGrid = false;
+        return newOptions;
+      });
+    } else {
+      document.documentElement.setAttribute("data-editing", "false");
+      setGridOptions((prevOptions) => {
+        const newOptions = { ...prevOptions };
+        newOptions.staticGrid = true;
+        return newOptions;
+      });
+    }
+    setTimeout(() => {
+      setVisible(true);
+    }, 1);
+
+    return () => {
+      document.documentElement.removeAttribute("data-editing");
+    };
+  }, [editing]);
+
+  // Save grid options if needed
+  const saveGridLayout = () => {
+    if (!gsRef.current) {
+      console.error("GridStack reference is not set.");
+      return;
+    }
+
+    // Get the current grid layout
+    const savedOptions = gsRef.current.saveOptions();
+
+    // Merge with existing options to preserve properties like staticGrid
+    const mergedOptions = {
+      ...savedOptions,
+      staticGrid: true, // Ensure grid becomes static again after saving
+      acceptWidgets: true,
+      margin: 8,
+      cellHeight: 60,
+      column: Math.floor((window.innerWidth - 60) / 100),
+    };
+
+    // Update state with merged options
+    setGridOptions(mergedOptions);
+
+    // Save to localStorage
+    localStorage.setItem("sessionGridOptions", JSON.stringify(mergedOptions));
+    console.log("Grid layout saved:", mergedOptions);
+  };
 
   return (
     <>
@@ -280,28 +455,30 @@ export default function Session() {
         buttons={headerButtons}
         fixed={true}
       />
-      <Table
-        headers={headers}
-        cols={cols}
-        rows={session ? session.laps : []}
-        isLoading={!session}
-        loading_length={10}
-        onRowClick={onRowClick}
-        filter_types={filters}
-        columnRenderers={columnRenderers}
-        getRowClassName={getRowClassName}
-      />
-      <div className="plots-container">
-        <div className="plot-section">
-          <h3>Lap Time Analysis</h3>
-          <LapTimePlot data={data} />
-        </div>
-
-        <div className="plot-section">
-          <h3>Speed vs Distance Analysis</h3>
-          <SpeedDistancePlot data={positionData} />
-        </div>
-      </div>
+      <DataContext.Provider
+        value={{
+          headers: headers,
+          cols: cols,
+          rows: session ? session.laps : [],
+          isLoading: !session,
+          onRowClick: onRowClick,
+          filter_types: filters,
+          columnRenderers: columnRenderers,
+          getRowClassName: getRowClassName,
+          lapTimePlotData: data,
+          speedDistancePlotData: positionData,
+        }}
+      >
+        {visible && (
+          <div className="grid-container">
+            <GridStackC
+              componentMap={COMPONENT_MAP}
+              gridOptions={gridOptions}
+              ref={gsRef}
+            />
+          </div>
+        )}
+      </DataContext.Provider>
     </>
   );
 }

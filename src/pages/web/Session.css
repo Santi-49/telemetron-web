@@ -20,3 +20,32 @@
   font-size: 1.5rem;
   color: var(--text-color);
 }
+
+/* GridStack Styles */
+.grid-container {
+  padding: 1rem;
+  margin-top: 1rem;
+}
+
+.grid-stack {  
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.grid-stack-item-content { 
+  background-color: var(--bg-secondary); 
+  border-radius: 10px;
+  padding: 10px;
+  overflow-x: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Editing mode styles */
+[data-editing="true"] .grid-stack-item-content {
+  border: 2px dashed var(--primary-col);
+  cursor: move;
+}
+
+.layout-buttons {
+  margin-left: 10px;
+}
