@@ -61,6 +61,7 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
       labelFontSize: 15,
       includeZero: true,
       margin: 50,
+      interval: 60,
       labelFormatter: function (e) {
         // Format as MM:SS.SSS
         const minutes = Math.floor(e.value / 60);
