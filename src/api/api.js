@@ -336,3 +336,8 @@ export const deleteSession = async (id) => {
     const response = await deleteData('/session/' + id);
     return response;
 };
+
+export const getLiveSession = async () => {
+    const response = await getData('/live_session');
+    return response;
+};

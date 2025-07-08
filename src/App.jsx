@@ -15,7 +15,7 @@ import Devices from "./pages/web/Settings/Devices";
 import Tracks from "./pages/web/Settings/Tracks";
 import Track from "./pages/web/Settings/Track.jsx";
 import NewTrack from "./pages/web/Settings/NewTrack.jsx";
-import Live from "./pages/web/Live.jsx";
+import LiveSession from "./pages/web/LiveSession/LiveSession.jsx";
 import Login from "./pages/core/Login";
 import { setGlobalAddMessage } from "./api/api";
 import ProtectedRoute from "./components/Auth/ProtectedRoute";
@@ -61,7 +61,7 @@ export default function App() {
                 <Sidebar />
                 <div className="content">
                   <Routes>
-                    <Route path="/" element={<Live />} />
+                    <Route path="/" element={<LiveSession />} />
                     <Route path="/about" element={<About />} />
                     <Route
                       path="/sessions"
