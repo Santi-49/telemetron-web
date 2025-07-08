@@ -196,8 +196,8 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
 
   if (!data || !Array.isArray(data) || data.length === 0) {
     return (
-      <div className="lap-time-plot-empty">
-        <p>No lap time data available</p>
+      <div className="empty">
+        <p>No lap time data available | Select laps to analyze</p>
       </div>
     );
   }

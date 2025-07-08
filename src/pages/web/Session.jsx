@@ -12,6 +12,7 @@ import { DataContext } from "components/DataContext.jsx";
 import WrappedTable from "components/Table/index.jsx";
 import WrappedLapTimePlot from "components/LapTimePlot/index.jsx";
 import WrappedSpeedDistancePlot from "components/SpeedDistancePlot/index.jsx";
+import WrappedMap from "components/Map/index.jsx";
 import "./Session.css";
 import Map from "components/Map/Map.jsx";
 import {
@@ -19,6 +20,7 @@ import {
   getCheckpointColor,
   getLapColor,
 } from "./Settings/track.js";
+import e from "cors";
 
 export default function Session() {
   const { id } = useParams();
@@ -43,12 +45,14 @@ export default function Session() {
     Table: WrappedTable,
     LapTimePlot: WrappedLapTimePlot,
     SpeedDistancePlot: WrappedSpeedDistancePlot,
+    Map: WrappedMap,
   };
 
   // Define grid options
   const [gridOptions, setGridOptions] = useState(() => {
     const savedOptions = localStorage.getItem("sessionGridOptions");
     const colums = Math.floor((window.innerWidth - 60) / 100);
+    const extra = colums % 3
     return savedOptions
       ? JSON.parse(savedOptions)
       : {
@@ -61,7 +65,7 @@ export default function Session() {
             {
               id: "SessionTable",
               h: 6,
-              w: colums,
+              w: (colums-extra)*2/3,
               minW: 4,
               minH: 4,
               content: JSON.stringify({
@@ -70,9 +74,20 @@ export default function Session() {
               }),
             },
             {
+              id: "TrackMap",
+              h: 13,
+              w: (colums-extra)/3 + extra,
+              minW: 3,
+              minH: 4,
+              content: JSON.stringify({
+                name: "Map",
+                props: {},
+              }),
+            },
+            {
               id: "LapTimePlot",
-              h: 6,
-              w: colums / 2,
+              h: 7,
+              w: (colums-extra)*2/3,
               minW: 3,
               minH: 4,
               content: JSON.stringify({
@@ -82,8 +97,8 @@ export default function Session() {
             },
             {
               id: "SpeedDistancePlot",
-              h: 6,
-              w: colums / 2,
+              h: 7,
+              w: colums,
               minW: 3,
               minH: 4,
               content: JSON.stringify({
@@ -507,6 +522,13 @@ export default function Session() {
           getRowClassName: getRowClassName,
           lapTimePlotData: data,
           speedDistancePlotData: positionData,
+          mapData: mapData
+            ? {
+                center: mapData.center,
+                polylines: [...mapData.polylines, ...lapData],
+                waypoints: mapData.waypoints,
+              }
+            : null,
         }}
       >
         {visible && (
@@ -519,16 +541,6 @@ export default function Session() {
           </div>
         )}
       </DataContext.Provider>
-      {mapData ? (
-        <Map
-          className="track-map"
-          center={mapData.center}
-          polylines={[...mapData.polylines, ...lapData]}
-          waypoints={mapData.waypoints}
-        />
-      ) : (
-        <div>Loading map...</div>
-      )}
     </>
   );
 }

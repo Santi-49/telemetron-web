@@ -237,20 +237,17 @@ const SpeedDistancePlot = memo(
         });
       });
 
-      // Add 10% margin on top of the maximum values
-      const axisYMaximum = maxSpeed > 0 ? maxSpeed * 1.1 : undefined;
-      const axisXMaximum = maxDistance > 0 ? maxDistance * 1.05 : undefined;
+      // Set fixed Y-axis range from 0 to 50 km/h
+
 
       setChartOptions((prev) => ({
         ...prev,
         data: processedData,
         axisY: {
           ...prev.axisY,
-          maximum: axisYMaximum,
-        },
-        axisX: {
-          ...prev.axisX,
-          maximum: axisXMaximum,
+          minimum: 0, // Ensure minimum is always 0
+          maximum: 50, // Fixed maximum of 50 km/h
+          interval: 10, // Create intervals of 10 km/h
         },
       }));
     }, [data, theme, smoothing, windowSize]);
@@ -272,8 +269,8 @@ const SpeedDistancePlot = memo(
 
     if (!data || !Array.isArray(data) || data.length === 0) {
       return (
-        <div className="speed-distance-plot-empty">
-          <p>No speed-distance data available</p>
+        <div className="empty">
+          <p>No speed-distance data available | Select laps to analyze</p>
         </div>
       );
     }

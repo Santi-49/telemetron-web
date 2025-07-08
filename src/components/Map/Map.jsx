@@ -1,6 +1,6 @@
 // MapWithStyles.tsx
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -65,7 +65,7 @@ function MapControlHandler({ onCtrlStateChange, mobileToggleActive }) {
         isCtrlPressed = true;
         // Enable map interactions immediately
         enableMapInteractions();
-        
+
         // Notify parent component (this can be async)
         if (onCtrlStateChange) {
           onCtrlStateChange(true);
@@ -129,6 +129,61 @@ function MapControlHandler({ onCtrlStateChange, mobileToggleActive }) {
   return null;
 }
 
+// Map Auto Fit Component
+function MapAutoFit({ waypoints, polylines, autoFit, padding, onLoadAutoFit }) {
+  const map = useMap();
+  const initialFitDoneRef = useRef(false);
+
+  useEffect(() => {
+    // Only perform auto-fit if enabled
+    if (
+      (!autoFit && !onLoadAutoFit) ||
+      (!waypoints.length && !polylines.length)
+    )
+      return;
+
+    // If onLoadAutoFit is true, only fit bounds on initial load
+    if (onLoadAutoFit && initialFitDoneRef.current) return;
+
+    try {
+      // Collect all latlngs from waypoints and polylines
+      const bounds = L.latLngBounds([]);
+
+      // Add waypoint positions
+      waypoints.forEach((waypoint) => {
+        bounds.extend(waypoint.position);
+      });
+
+      // Add polyline positions
+      polylines.forEach((polyline) => {
+        if (Array.isArray(polyline.position)) {
+          polyline.position.forEach((pos) => {
+            bounds.extend(pos);
+          });
+        }
+      });
+
+      // Only fit bounds if we have valid bounds
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, {
+          padding: padding || [30, 30], // Add some padding around the bounds
+          maxZoom: 18, // Avoid zooming in too much
+          animate: true, // Smooth animation
+        });
+
+        // Mark that we've done the initial fit
+        if (onLoadAutoFit) {
+          initialFitDoneRef.current = true;
+        }
+      }
+    } catch (error) {
+      console.error("Error fitting bounds:", error);
+    }
+  }, [map, waypoints, polylines, autoFit, onLoadAutoFit, padding]);
+
+  return null;
+}
+
 // Map Click Handler Component
 function MapClickHandler({ onMapClick, isClickMode }) {
   const map = useMapEvents({
@@ -154,6 +209,9 @@ export default function Map({
   zoom = 16,
   onMapClick,
   isClickMode = false,
+  autoFit = true, // Default to true for auto-fitting all elements
+  onLoadAutoFit = false, // When true, auto-fit only happens on initial load
+  fitPadding = [50, 50], // Padding around the fitted bounds
 }) {
   const lineOptions = { color: "red" };
   const [isCtrlActive, setIsCtrlActive] = useState(false);
@@ -196,6 +254,8 @@ export default function Map({
         center={center}
         zoom={zoom}
         maxZoom={20}
+        zoomDelta={0.125} // Makes zoom increments smaller (default is 1)
+        zoomSnap={0.125} // Makes zoom level snap to multiples of 0.25
         style={{ height: "100%", width: "100%" }}
         scrollWheelZoom={false}
         dragging={false}
@@ -209,6 +269,13 @@ export default function Map({
           mobileToggleActive={mobileToggleActive}
         />
         <MapClickHandler onMapClick={onMapClick} isClickMode={isClickMode} />
+        <MapAutoFit
+          waypoints={waypoints}
+          polylines={polylines}
+          autoFit={autoFit}
+          onLoadAutoFit={onLoadAutoFit}
+          padding={fitPadding}
+        />
         <LayersControl position="topright">
           {/* OpenStreetMap Standard */}
           <BaseLayer checked name="OpenStreetMap Standard">

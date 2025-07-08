@@ -20,7 +20,7 @@ export default function NewTrack({}) {
   });
   const [lines, setLines] = useState([]);
   const [gpxTrackLines, setGpxTrackLines] = useState([]);
-  const [center, setCenter] = useState([41.569639, 2.25774]);
+  const [center, setCenter] = useState(null);
   const [gpxFile, setGpxFile] = useState(null);
   const [isCreatingCheckpoint, setIsCreatingCheckpoint] = useState(false);
   const [selectedCheckpointType, setSelectedCheckpointType] =
@@ -559,7 +559,7 @@ export default function NewTrack({}) {
 
   const editSectorStart = (sectorIndex, checkpointNumber) => {
     const currentSector = track.sectors[sectorIndex];
-    
+
     // Check if the new start-end pair would be unique
     if (!isSectorPairUnique(checkpointNumber, currentSector.end, sectorIndex)) {
       addMessage({
@@ -579,9 +579,11 @@ export default function NewTrack({}) {
 
   const editSectorEnd = (sectorIndex, checkpointNumber) => {
     const currentSector = track.sectors[sectorIndex];
-    
+
     // Check if the new start-end pair would be unique
-    if (!isSectorPairUnique(currentSector.start, checkpointNumber, sectorIndex)) {
+    if (
+      !isSectorPairUnique(currentSector.start, checkpointNumber, sectorIndex)
+    ) {
       addMessage({
         type: "danger",
         text: `A sector with start checkpoint ${currentSector.start} and end checkpoint ${checkpointNumber} already exists`,
@@ -988,14 +990,24 @@ export default function NewTrack({}) {
         </div>
       </div>
 
-      <Map
-        className="track-map"
-        center={center}
-        polylines={lines}
-        waypoints={[]}
-        onMapClick={handleMapClick}
-        isClickMode={isCreatingCheckpoint}
-      />
+      {center ? (
+        <div className="track-map-container">
+          <Map
+            className="track-map"
+            center={center}
+            polylines={lines}
+            waypoints={[]}
+            onMapClick={handleMapClick}
+            isClickMode={isCreatingCheckpoint}
+            autoFit={false}
+            onLoadAutoFit={true}
+          />
+        </div>
+      ) : (
+        <div className="alert alert-info">
+          First upload a GPX file to display the map
+        </div>
+      )}
 
       {/* Checkpoints Table */}
       {track.checkpoints.length > 0 && !isCreatingCheckpoint && (

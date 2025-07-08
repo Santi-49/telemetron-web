@@ -6,15 +6,6 @@
   border-radius: 8px;
 }
 
-.speed-distance-plot-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #6b7280;
-  font-size: 1rem;
-}
-
 /* Make sure canvas is responsive */
 .speed-distance-plot-container canvas {
   max-width: 100%;

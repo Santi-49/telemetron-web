@@ -45,6 +45,15 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+/* Map styles when inside GridStack */
+.grid-map {
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
 /* Editing mode styles */
 [data-editing="true"] .grid-stack-item-content {
   border: 2px dashed var(--primary-col);

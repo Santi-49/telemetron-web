@@ -180,12 +180,15 @@ export default function Track({}) {
             </div>
           </div>
 
+          <div className="track-map-container">
+
           <Map
             className="track-map"
             center={mapData.center}
             polylines={mapData.polylines}
             waypoints={mapData.waypoints}
-          />
+            />
+            </div>
 
           {/* Checkpoints Table */}
           {track.checkpoints && track.checkpoints.length > 0 && (
