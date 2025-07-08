@@ -38,7 +38,7 @@ export default function LiveSession() {
   const [track, setTrack] = useState(null);
   const [lapData, setLapData] = useState([]); // Store lap data if needed
   const [mapData, setMapData] = useState(null);
-  const [scheduled, setScheduled] = useState(null); 
+  const [scheduled, setScheduled] = useState(null);
 
   // Define the component map for GridStack
   const COMPONENT_MAP = {
@@ -47,6 +47,41 @@ export default function LiveSession() {
     SpeedDistancePlot: WrappedSpeedDistancePlot,
     Map: WrappedMap,
   };
+
+  // Set up auto-reload timer when scheduled time is reached
+  useEffect(() => {
+    let timerId = null;
+
+    if (scheduled && !session) {
+      const scheduledTime = new Date(scheduled).getTime();
+      const currentTime = new Date().getTime();
+      const timeUntilScheduled = scheduledTime - currentTime;
+
+      if (timeUntilScheduled > 0) {
+        console.log(
+          `Session scheduled in ${Math.floor(
+            timeUntilScheduled / 60000
+          )} minutes. Will reload automatically.`
+        );
+        addMessage({
+          type: "info",
+          text: `Page will automatically reload when the scheduled session starts.`,
+        });
+
+        timerId = setTimeout(() => {
+          console.log("Scheduled time reached. Reloading page...");
+          window.location.reload();
+        }, timeUntilScheduled);
+      }
+    }
+
+    // Clean up timer on component unmount
+    return () => {
+      if (timerId) {
+        clearTimeout(timerId);
+      }
+    };
+  }, [scheduled, session]);
 
   // Define grid options
   const [gridOptions, setGridOptions] = useState(() => {
