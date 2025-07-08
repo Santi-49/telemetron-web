@@ -60,6 +60,18 @@
   cursor: move;
 }
 
+/* Time difference styling */
+.time-diff-faster {
+  color: #28a745;  /* Green for faster laps */
+  font-weight: bold;
+}
+
+.time-diff-slower {
+  color: #dc3545;  /* Red for slower laps */
+  font-weight: bold;
+}
+
+/* Layout buttons */
 .layout-buttons {
   margin-left: 10px;
 }

@@ -267,7 +267,7 @@ const SpeedDistancePlot = memo(
       }));
     }, [theme]);
 
-    if (!data || !Array.isArray(data) || data.length === 0) {
+    if (!data || !Array.isArray(data) || data.length === 0 || !data.some(d => d.laps && d.laps.length > 0)) {
       return (
         <div className="empty">
           <p>No speed-distance data available | Select laps to analyze</p>

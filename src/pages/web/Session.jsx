@@ -52,7 +52,7 @@ export default function Session() {
   const [gridOptions, setGridOptions] = useState(() => {
     const savedOptions = localStorage.getItem("sessionGridOptions");
     const colums = Math.floor((window.innerWidth - 60) / 100);
-    const extra = colums % 3
+    const extra = colums % 3;
     return savedOptions
       ? JSON.parse(savedOptions)
       : {
@@ -65,7 +65,7 @@ export default function Session() {
             {
               id: "SessionTable",
               h: 6,
-              w: (colums-extra)*2/3,
+              w: ((colums - extra) * 2) / 3,
               minW: 4,
               minH: 4,
               content: JSON.stringify({
@@ -76,7 +76,7 @@ export default function Session() {
             {
               id: "TrackMap",
               h: 13,
-              w: (colums-extra)/3 + extra,
+              w: (colums - extra) / 3 + extra,
               minW: 3,
               minH: 4,
               content: JSON.stringify({
@@ -87,7 +87,7 @@ export default function Session() {
             {
               id: "LapTimePlot",
               h: 7,
-              w: (colums-extra)*2/3,
+              w: ((colums - extra) * 2) / 3,
               minW: 3,
               minH: 4,
               content: JSON.stringify({
@@ -185,8 +185,12 @@ export default function Session() {
   useEffect(() => {
     if (session) {
       const sectorNames = session.sectors.map((sector) => sector.name);
-      setHeaders(["#", ...sectorNames, "Lap Time", "Type"]);
-      setCols(["number"].concat(sectorNames).concat(["time_delta", "type"]));
+      setHeaders(["#", ...sectorNames, "Lap Time", "Time Diff", "Type"]);
+      setCols(
+        ["number"]
+          .concat(sectorNames)
+          .concat(["time_delta", "prev_lap_diff", "type"])
+      );
 
       // Extract unique lap types from session data
       const uniqueTypes = [
@@ -210,6 +214,13 @@ export default function Session() {
       return hours * 3600 + minutes * 60 + seconds;
     }
 
+    // Handle format like "08:30.493509" (MM:SS.microseconds)
+    if (parts.length === 2) {
+      const minutes = parseInt(parts[0], 10);
+      const seconds = parseFloat(parts[1]);
+      return minutes * 60 + seconds;
+    }
+
     // Handle format like "30.493509" (seconds only)
     return parseFloat(timeString) || 0;
   };
@@ -222,6 +233,8 @@ export default function Session() {
       const processedLaps = laps.map((lap) => ({
         ...lap,
         time_delta: timeStringToSeconds(lap.time_delta),
+        // Add prev_lap_diff property for consistent data structure
+        prev_lap_diff: lap.type === "Complete" ? null : "-", // Will be calculated by the renderer
       }));
 
       const processedData = {
@@ -263,7 +276,54 @@ export default function Session() {
     }));
   }
 
-  const columnRenderers = {};
+  const columnRenderers = {
+    // Renderer for the previous lap time difference column
+    prev_lap_diff: (row) => {
+      // Only calculate for "Complete" laps
+      if (row.type !== "Complete") {
+        return "-";
+      }
+
+      if (!session) return "-";
+
+      // Get all complete laps sorted by number
+      const completeLaps = session.laps
+        .filter((lap) => lap.type === "Complete")
+        .sort((a, b) => a.number - b.number);
+
+      // Find the current lap's index in the sorted complete laps
+      const currentIndex = completeLaps.findIndex((lap) => lap.id === row.id);
+
+      // If this is the first complete lap, return +0.000s in green
+      if (currentIndex <= 0) {
+        return <span className="time-diff-faster">+0.000s</span>;
+      }
+
+      // Get the previous complete lap
+      const prevLap = completeLaps[currentIndex - 1];
+
+      // Calculate time difference in seconds
+      const currentTime = timeStringToSeconds(row.time_delta);
+      const prevTime = timeStringToSeconds(prevLap.time_delta);
+      const diff = currentTime - prevTime;
+
+      // Format the difference
+      const sign = diff >= 0 ? "+" : "-";
+      const absDiff = Math.abs(diff);
+      const formattedDiff = absDiff.toFixed(3);
+
+      // Use CSS classes for styling
+      const className =
+        diff < 0 ? "time-diff-faster" : diff > 0 ? "time-diff-slower" : "";
+
+      return (
+        <span className={className}>
+          {sign}
+          {formattedDiff}s
+        </span>
+      );
+    },
+  };
 
   function getRowClassName(row) {
     return selectedLaps[row.id] ? "selected-row" : "";
