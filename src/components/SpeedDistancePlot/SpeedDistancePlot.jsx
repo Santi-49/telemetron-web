@@ -148,7 +148,7 @@ const SpeedDistancePlot = memo(
 
     // Process data and update chart when data changes
     useEffect(() => {
-      if (!data || !Array.isArray(data)) {
+      if (!data || !data.devices || !data.laps) {
         setChartOptions((prev) => ({
           ...prev,
           data: [],
@@ -168,77 +168,90 @@ const SpeedDistancePlot = memo(
       // Process data for each device and lap
       const processedData = [];
 
-      data.forEach((deviceData, deviceIndex) => {
-        // Skip invalid data
-        if (!deviceData.device_name || !Array.isArray(deviceData.laps)) {
-          return;
+      // Group laps by device_id
+      const lapsByDevice = {};
+      data.laps.forEach((lap) => {
+        if (!lap.device_id) return;
+
+        if (!lapsByDevice[lap.device_id]) {
+          lapsByDevice[lap.device_id] = [];
         }
-
-        // Process each lap for this device
-        deviceData.laps.forEach((lap, lapIndex) => {
-          if (
-            !lap.positions ||
-            !Array.isArray(lap.positions) ||
-            lap.positions.length === 0
-          ) {
-            return;
-          }
-
-          // Generate a unique color for each lap
-          const colorIndex =
-            (deviceIndex * 10 + lapIndex) % currentColors.length;
-          const color = currentColors[colorIndex];
-
-          // Create data points for this lap - filter out null distance values
-          const dataPoints = lap.positions
-            .filter(
-              (position) =>
-                position.distance !== null && position.distance !== undefined
-            )
-            .map((position) => {
-              // Update max values for axis scaling
-              if (position.speed > maxSpeed) {
-                maxSpeed = position.speed;
-              }
-              if (position.distance > maxDistance) {
-                maxDistance = position.distance;
-              }
-
-              return {
-                x: position.distance,
-                y: position.speed,
-                elevation: position.elevation,
-                slope: position.slope,
-                lapNumber: lap.number,
-              };
-            });
-
-          // Sort by distance to ensure proper line connection
-          dataPoints.sort((a, b) => a.x - b.x);
-
-          // Smooth the data points using moving average if smoothing is enabled
-          const processedPoints = smoothing
-            ? smoothData(dataPoints, windowSize)
-            : dataPoints;
-
-          // Add this lap as a series
-          processedData.push({
-            type: "line",
-            name: `${deviceData.device_name} - Lap ${
-              lap.number || lapIndex + 1
-            }`,
-            color: color,
-            markerType: "circle",
-            markerSize: 0, // No markers for cleaner look with high-density data
-            lineThickness: 3,
-            showInLegend: true,
-            dataPoints: processedPoints,
-          });
-        });
+        lapsByDevice[lap.device_id].push(lap);
       });
 
-      // Set fixed Y-axis range from 0 to 50 km/h
+      // Process each device's laps
+      Object.entries(lapsByDevice).forEach(
+        ([deviceId, deviceLaps], deviceIndex) => {
+          // Filter out pitstop laps
+          const filteredLaps = deviceLaps.filter(
+            (lap) => lap.type !== "Pitstop"
+          );
 
+          // Process each lap for this device
+          filteredLaps.forEach((lap, lapIndex) => {
+            if (
+              !lap.positions ||
+              !Array.isArray(lap.positions) ||
+              lap.positions.length === 0
+            ) {
+              return;
+            }
+
+            // Generate a unique color for each lap
+            const colorIndex =
+              (deviceIndex * 10 + lapIndex) % currentColors.length;
+            const color = currentColors[colorIndex];
+
+            // Create data points for this lap - filter out null distance values
+            const dataPoints = lap.positions
+              .filter(
+                (position) =>
+                  position.distance !== null && position.distance !== undefined
+              )
+              .map((position) => {
+                // Update max values for axis scaling
+                if (position.speed > maxSpeed) {
+                  maxSpeed = position.speed;
+                }
+                if (position.distance > maxDistance) {
+                  maxDistance = position.distance;
+                }
+
+                return {
+                  x: position.distance,
+                  y: position.speed,
+                  elevation: position.elevation,
+                  slope: position.slope,
+                  lapNumber: lap.number,
+                };
+              });
+
+            // Sort by distance to ensure proper line connection
+            dataPoints.sort((a, b) => a.x - b.x);
+
+            // Smooth the data points using moving average if smoothing is enabled
+            const processedPoints = smoothing
+              ? smoothData(dataPoints, windowSize)
+              : dataPoints;
+
+            // Add this lap as a series
+            processedData.push({
+              type: "line",
+              name: `${data.devices[deviceId]} - Lap ${
+                lap.number || lapIndex + 1
+              }`,
+              color: color,
+              markerType: "circle",
+              markerSize: 0, // No markers for cleaner look with high-density data
+              lineThickness: 3,
+              showInLegend: true,
+              dataPoints: processedPoints,
+            });
+          });
+        }
+      );
+
+      // Set fixed Y-axis range from 0 to 50 km/h
 
       setChartOptions((prev) => ({
         ...prev,
@@ -267,7 +280,7 @@ const SpeedDistancePlot = memo(
       }));
     }, [theme]);
 
-    if (!data || !Array.isArray(data) || data.length === 0 || !data.some(d => d.laps && d.laps.length > 0)) {
+    if (!data || !data.devices || !data.laps || data.laps.length === 0) {
       return (
         <div className="empty">
           <p>No speed-distance data available | Select laps to analyze</p>
@@ -290,25 +303,25 @@ const SpeedDistancePlot = memo(
 SpeedDistancePlot.displayName = "SpeedDistancePlot";
 
 SpeedDistancePlot.propTypes = {
-  data: PropTypes.arrayOf(
-    PropTypes.shape({
-      device_name: PropTypes.string.isRequired,
-      laps: PropTypes.arrayOf(
-        PropTypes.shape({
-          number: PropTypes.number,
-          start_time: PropTypes.string,
-          positions: PropTypes.arrayOf(
-            PropTypes.shape({
-              distance: PropTypes.number.isRequired,
-              speed: PropTypes.number.isRequired,
-              slope: PropTypes.number,
-              elevation: PropTypes.number,
-            })
-          ).isRequired,
-        })
-      ).isRequired,
-    })
-  ),
+  data: PropTypes.shape({
+    devices: PropTypes.objectOf(PropTypes.string).isRequired,
+    laps: PropTypes.arrayOf(
+      PropTypes.shape({
+        device_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+          .isRequired,
+        number: PropTypes.number,
+        start_time: PropTypes.string,
+        positions: PropTypes.arrayOf(
+          PropTypes.shape({
+            distance: PropTypes.number.isRequired,
+            speed: PropTypes.number.isRequired,
+            slope: PropTypes.number,
+            elevation: PropTypes.number,
+          })
+        ).isRequired,
+      })
+    ).isRequired,
+  }),
   title: PropTypes.string,
   smoothing: PropTypes.bool,
   windowSize: PropTypes.number,

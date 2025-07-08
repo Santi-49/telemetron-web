@@ -77,7 +77,12 @@ const getLapColor = (lapNumber) => {
   ];
   
   // Use modulo to cycle through colors if there are more laps than colors
-  return colorPalette[(lapNumber - 1) % colorPalette.length];
+  if (lapNumber) {
+    return colorPalette[(lapNumber - 1) % colorPalette.length];
+  } else {
+    // If lapNumber is not provided or is zero, return a default color
+    return "#000000"; // Black for unknown laps
+  }
 };
 
 export { getMapData, getCheckpointColor, getLapColor };

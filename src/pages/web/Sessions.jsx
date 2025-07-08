@@ -17,19 +17,22 @@ export default function Sessions() {
       const response = await getSessions();
       setSessions(response.data.sessions || []); // Ensure sessions is an array
       stop();
-      if (response.status !== 200) {
+      if (response.status !== 200 ) {
         console.error("Failed to fetch sessions:", response);
-        addMessage("Failed to fetch sessions");
+        addMessage({
+          type: "danger",
+          text: "Failed to fetch sessions",
+        });
       }
     };
     fetchSessions();
   }, []);
 
-  let headers = ["#", "Name", "Device", "Track", "Start Time", "End Time"];
+  let headers = ["#", "Name", "Devices", "Track", "Start Time", "End Time"];
   let cols = [
     "id",
     "name",
-    "device_name",
+    "devices",
     "track_name",
     "start_time",
     "end_time",
@@ -55,7 +58,7 @@ export default function Sessions() {
       })
       .catch((error) => {
         console.error("Error deleting session:", error);
-        addMessage("Error deleting session");
+        addMessage({ type: "danger", text: "Error deleting session" });
       });
   }
 

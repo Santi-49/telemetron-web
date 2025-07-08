@@ -32,7 +32,7 @@ const handleApiError = (error, endpoint) => {
 // 2. Add request timeout
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL,
-    timeout: 10000 // 10 second timeout
+    timeout: 30000 // 10 second timeout
 });
 
 // Export cache management function for external use

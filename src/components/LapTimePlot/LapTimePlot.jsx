@@ -61,7 +61,7 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
       labelFontSize: 15,
       includeZero: true,
       margin: 50,
-      interval: 60,
+      interval: 120,
       labelFormatter: function (e) {
         // Format as MM:SS.SSS
         const minutes = Math.floor(e.value / 60);
@@ -119,7 +119,7 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
 
   // Process data and update chart when data changes
   useEffect(() => {
-    if (!data || !Array.isArray(data)) {
+    if (!data || !data.devices || !data.laps) {
       setChartOptions((prev) => ({
         ...prev,
         data: [],
@@ -133,13 +133,26 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
     // Find the maximum lap time to set axis range with buffer
     let maxLapTime = 0;
 
-    // Process data and find maximum lap time
-    const processedData = data.map((deviceData, index) => {
+    // Group laps by device_id
+    const lapsByDevice = {};
+    data.laps.forEach((lap) => {
+      if (!lap.device_id) return;
+
+      if (!lapsByDevice[lap.device_id]) {
+        lapsByDevice[lap.device_id] = [];
+      }
+      lapsByDevice[lap.device_id].push(lap);
+    });
+
+    // Process data for each device
+    const processedData = Object.keys(lapsByDevice).map((deviceId, index) => {
       const color = currentColors[index % currentColors.length];
+      const deviceLaps = lapsByDevice[deviceId];
 
       // Process laps data to create data points
-      const dataPoints =
-        deviceData.laps?.map((lap, index) => {
+      const dataPoints = deviceLaps
+        .filter((lap) => lap.type !== "Pitstop") // Filter out pitstop laps
+        .map((lap, lapIndex) => {
           // Update max lap time if this lap is higher
           if (lap.time_delta > maxLapTime) {
             maxLapTime = lap.time_delta;
@@ -149,16 +162,16 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
             x: new Date(lap.end_time),
             y: lap.time_delta,
             type: lap.type,
-            number: index + 1, // Add lap number
+            number: lap.number || "N/A",
           };
-        }) || [];
+        });
 
       // Sort by end_time to ensure proper line connection
       dataPoints.sort((a, b) => a.x - b.x);
 
       return {
         type: "line",
-        name: deviceData.device_name || `Device ${index + 1}`,
+        name: data.devices[deviceId] || `Device ${deviceId}`,
         color: color,
         markerType: "circle",
         markerSize: 10,
@@ -194,11 +207,7 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
     }));
   }, [theme]);
 
-  useEffect(() => {
-    console.log("LapTimePlot rendered with data:", data);
-  }, [data]);
-
-  if (!data || !Array.isArray(data) || data.length === 0 || !data.some(d => d.laps && d.laps.length > 0)) {
+  if (!data || !data.devices || !data.laps || data.laps.length === 0) {
     return (
       <div className="empty">
         <p>No lap time data available | Select laps to analyze</p>
@@ -220,18 +229,18 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
 LapTimePlot.displayName = "LapTimePlot";
 
 LapTimePlot.propTypes = {
-  data: PropTypes.arrayOf(
-    PropTypes.shape({
-      device_name: PropTypes.string.isRequired,
-      laps: PropTypes.arrayOf(
-        PropTypes.shape({
-          time_delta: PropTypes.number.isRequired,
-          end_time: PropTypes.string.isRequired,
-          type: PropTypes.string,
-        })
-      ).isRequired,
-    })
-  ),
+  data: PropTypes.shape({
+    devices: PropTypes.objectOf(PropTypes.string).isRequired,
+    laps: PropTypes.arrayOf(
+      PropTypes.shape({
+        device_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+          .isRequired,
+        time_delta: PropTypes.number.isRequired,
+        end_time: PropTypes.string.isRequired,
+        type: PropTypes.string,
+      })
+    ).isRequired,
+  }),
   title: PropTypes.string,
 };
 

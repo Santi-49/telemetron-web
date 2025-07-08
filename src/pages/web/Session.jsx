@@ -30,10 +30,14 @@ export default function Session() {
   const [selectedLaps, setSelectedLaps] = useState({}); // Key lap id
   const gsRef = useRef(null);
   const [visible, setVisible] = useState(true);
-  const [headers, setHeaders] = useState(["#", "Lap Time", "Type"]);
-  const [cols, setCols] = useState(["number", "time_delta", "type"]);
+  const [headers, setHeaders] = useState(["#", "Lap Time", "Type", "Device"]);
+  const [cols, setCols] = useState([
+    "number",
+    "time_delta",
+    "type",
+    "device_id",
+  ]);
   const [data, setData] = useState([]);
-  const [positionData, setPositionData] = useState([]); // For speed-distance plot
   const [activeFilters, setActiveFilters] = useState([]); // Track the active filters as array
   const [lapTypes, setLapTypes] = useState([]); // Store unique lap types
   const [track, setTrack] = useState(null);
@@ -185,11 +189,18 @@ export default function Session() {
   useEffect(() => {
     if (session) {
       const sectorNames = session.sectors.map((sector) => sector.name);
-      setHeaders(["#", ...sectorNames, "Lap Time", "Time Diff", "Type"]);
+      setHeaders([
+        "#",
+        ...sectorNames,
+        "Lap Time",
+        "Time Diff",
+        "Type",
+        "Device",
+      ]);
       setCols(
         ["number"]
           .concat(sectorNames)
-          .concat(["time_delta", "prev_lap_diff", "type"])
+          .concat(["time_delta", "prev_lap_diff", "type", "device_id"])
       );
 
       // Extract unique lap types from session data
@@ -238,19 +249,12 @@ export default function Session() {
       }));
 
       const processedData = {
-        device_name: session ? session.device_name : "Loading...",
+        devices: session ? session.devices : "Loading...",
         laps: processedLaps,
       };
-      setData([processedData]);
+      setData(processedData);
 
-      // Process position data for the speed-distance plot
-      const processedPositionData = {
-        device_name: session ? session.device_name : "Loading...",
-        laps: laps,
-      };
-      setPositionData([processedPositionData]);
-
-      const polylines = processedPositionData.laps.map((lap, index) => ({
+      const polylines = processedData.laps.map((lap, index) => ({
         position: lap.positions.map((pos) => [pos.latitude, pos.longitude]),
         lineOptions: {
           color: getLapColor(lap.number),
@@ -286,9 +290,9 @@ export default function Session() {
 
       if (!session) return "-";
 
-      // Get all complete laps sorted by number
+      // Get all complete laps sorted by number from the same device
       const completeLaps = session.laps
-        .filter((lap) => lap.type === "Complete")
+        .filter((lap) => lap.type === "Complete" && lap.device_id === row.device_id)
         .sort((a, b) => a.number - b.number);
 
       // Find the current lap's index in the sorted complete laps
@@ -322,6 +326,16 @@ export default function Session() {
           {formattedDiff}s
         </span>
       );
+    },
+    // Renderer for the device column - maps device_id to device name
+    device_id: (row) => {
+      if (!session || !session.devices) return "-";
+
+      const deviceId = row.device_id;
+      if (!deviceId) return "-";
+
+      const deviceName = session.devices[deviceId];
+      return deviceName ? deviceName : deviceId;
     },
   };
 
@@ -581,7 +595,7 @@ export default function Session() {
           columnRenderers: columnRenderers,
           getRowClassName: getRowClassName,
           lapTimePlotData: data,
-          speedDistancePlotData: positionData,
+          speedDistancePlotData: data,
           mapData: mapData
             ? {
                 center: mapData.center,
