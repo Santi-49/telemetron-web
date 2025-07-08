@@ -186,7 +186,7 @@ export default function LiveSession() {
       setSession(response.data.session || null);
       console.log("Session data:", response.data.session);
       stop();
-      if (response && response.status === 204) {
+      if (response && response.status === 201) {
         console.warn("No live session currently active");
         addMessage({
           type: "warning",
@@ -203,7 +203,7 @@ export default function LiveSession() {
         } else {
           setScheduled(null);
         }
-      } else if (response.status !== 200) {
+      } else if (response.status !== 201) {
         console.error("Failed to fetch session:", response);
         addMessage({
           type: "danger",
