@@ -21,6 +21,8 @@ import {
   getLapColor,
 } from "../Settings/track.js";
 import e from "cors";
+import { add } from "date-fns";
+import { set } from "nprogress";
 
 export default function LiveSession() {
   const [session, setSession] = useState(null);
@@ -39,6 +41,10 @@ export default function LiveSession() {
   const [lapData, setLapData] = useState([]); // Store lap data if needed
   const [mapData, setMapData] = useState(null);
   const [scheduled, setScheduled] = useState(null);
+  const [lastUpdate, setLastUpdate] = useState(new Date()); // Track when the data was last checked
+
+  // Track time until next check
+  const [nextCheckIn, setNextCheckIn] = useState(60);
 
   // Define the component map for GridStack
   const COMPONENT_MAP = {
@@ -51,9 +57,30 @@ export default function LiveSession() {
   // Set up auto-reload timer when scheduled time is reached
   useEffect(() => {
     let timerId = null;
+    let checkSessionTimerId = null;
+
+    const checkForLiveSession = async () => {
+      console.log("Checking for live session...");
+      const response = await getLiveSession();
+      // Update the last check timestamp
+      setLastUpdate(new Date());
+
+      if (response.data.session) {
+        console.log("Live session found! Updating...");
+        setSession(response.data.session);
+        // Clear the interval once we have a session
+        if (checkSessionTimerId) {
+          clearInterval(checkSessionTimerId);
+          checkSessionTimerId = null;
+        }
+        setScheduled(null); // Clear scheduled time if session is live
+      }
+    };
 
     if (scheduled && !session) {
+      console.log("Session is scheduled for: ", scheduled);
       const scheduledTime = new Date(scheduled).getTime();
+      console.log("Scheduled time:", scheduledTime);
       const currentTime = new Date().getTime();
       const timeUntilScheduled = scheduledTime - currentTime;
 
@@ -61,27 +88,69 @@ export default function LiveSession() {
         console.log(
           `Session scheduled in ${Math.floor(
             timeUntilScheduled / 60000
-          )} minutes. Will reload automatically.`
+          )} minutes. Will check automatically.`
         );
         addMessage({
           type: "info",
-          text: `Page will automatically reload when the scheduled session starts.`,
+          text: `Page will automatically update when the scheduled session starts.`,
         });
 
+        // Set timer to start checking when scheduled time is reached
         timerId = setTimeout(() => {
-          console.log("Scheduled time reached. Reloading page...");
-          window.location.reload();
+          console.log("Scheduled time reached. Starting periodic checks...");
+          // Immediately check once
+          checkForLiveSession();
+          // Then set up interval to check every minute
+          checkSessionTimerId = setInterval(checkForLiveSession, 60000);
         }, timeUntilScheduled);
+      } else {
+        // If scheduled time has already passed, start checking immediately
+        console.log(
+          "Scheduled time has already passed. Starting periodic checks immediately..."
+        );
+        checkForLiveSession();
+        checkSessionTimerId = setInterval(checkForLiveSession, 60000);
       }
     }
 
-    // Clean up timer on component unmount
+    // Clean up timers on component unmount
     return () => {
       if (timerId) {
         clearTimeout(timerId);
       }
+      if (checkSessionTimerId) {
+        clearInterval(checkSessionTimerId);
+      }
     };
   }, [scheduled, session]);
+
+  // Update the countdown timer every second
+  useEffect(() => {
+    let countdownTimer = null;
+
+    if (scheduled && !session) {
+      setNextCheckIn(new Date(scheduled).getTime() - new Date().getTime());
+      countdownTimer = setInterval(() => {
+        setNextCheckIn((prev) => {
+          if (prev <= 1) {
+            return 60; // Reset to 60 when we reach 0
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+
+    return () => {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+      }
+    };
+  }, [scheduled, session]);
+
+  // Reset the countdown when a check is performed
+  useEffect(() => {
+    setNextCheckIn(60);
+  }, [lastUpdate]);
 
   // Define grid options
   const [gridOptions, setGridOptions] = useState(() => {
@@ -183,6 +252,7 @@ export default function LiveSession() {
     const fetchSessions = async () => {
       start();
       const response = await getLiveSession();
+      setLastUpdate(new Date()); // Set initial last update time
       setSession(response.data.session || null);
       console.log("Session data:", response.data.session);
       stop();
@@ -200,8 +270,6 @@ export default function LiveSession() {
               response.data.scheduled
             ).toLocaleString()}`,
           });
-        } else {
-          setScheduled(null);
         }
       } else if (response.status !== 201) {
         console.error("Failed to fetch session:", response);
@@ -454,6 +522,28 @@ export default function LiveSession() {
   }
 
   const headerButtons = [
+    // Add a refresh button when no session is active but scheduled time has passed
+    ...(!session && scheduled && new Date(scheduled) < new Date()
+      ? [
+          {
+            component: (
+              <button
+                className="btn btn-primary"
+                onClick={async () => {
+                  const response = await getLiveSession();
+                  setLastUpdate(new Date());
+                  if (response.data.session) {
+                    setSession(response.data.session);
+                    setScheduled(null);
+                  }
+                }}
+              >
+                Refresh
+              </button>
+            ),
+          },
+        ]
+      : []),
     {
       component: (
         <div className="btn-group">
@@ -618,11 +708,40 @@ export default function LiveSession() {
   if (!session) {
     return (
       <div className="empty">
-        <h2>No live session currently active</h2>
+        {scheduled && new Date(scheduled) < new Date() ? (
+          <h2>Live is about to start</h2>
+        ) : (
+          <h2>No live session currently active</h2>
+        )}
         {scheduled ? (
-          <p>
-            Next session scheduled for {new Date(scheduled).toLocaleString()}
-          </p>
+          <div>
+            {new Date(scheduled) < new Date() ? (
+              <div>
+                <p>
+                  Auto-checking for live sessions | Next check in {nextCheckIn}s
+                </p>
+                <button
+                  className="btn btn-sm btn-outline-primary mt-2"
+                  style={{ position: "absolute", top: "20px", right: "20px" }}
+                  onClick={async () => {
+                    const response = await getLiveSession();
+                    setLastUpdate(new Date());
+                    if (response.data.session) {
+                      setSession(response.data.session);
+                      setScheduled(null);
+                    }
+                  }}
+                >
+                  Check Now
+                </button>
+              </div>
+            ) : (
+              <p>
+                Next session scheduled for{" "}
+                {new Date(scheduled).toLocaleString()}
+              </p>
+            )}
+          </div>
         ) : (
           <p>Check back later for active sessions</p>
         )}
