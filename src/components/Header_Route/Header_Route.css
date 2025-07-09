@@ -36,15 +36,5 @@
     color: var(--contrast-col);
 }
 
-.right{
-    height: max-content;
-    width: auto;
-    margin-left: auto;
-    margin-top: auto;
-    margin-bottom: auto;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: nowrap;
-}
+
 

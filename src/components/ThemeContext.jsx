@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { changeTheme } from "../api/api";
+import { useAuth } from "./Auth/AuthContext";
 
 // Create and export the context
 export const ThemeContext = createContext();
@@ -9,6 +10,7 @@ export const useTheme = () => useContext(ThemeContext);
 
 // Export the provider component as default export
 const ThemeProvider = ({ children }) => {
+  const { user } = useAuth();
   const [theme, setTheme] = useState(
     () => localStorage.getItem("theme") || "dark"
   );
@@ -19,8 +21,10 @@ const ThemeProvider = ({ children }) => {
 
   function toggleTheme() {
     const newTheme = theme === "dark" ? "light" : "dark";
-    changeTheme({ theme: newTheme });
     setTheme(newTheme);
+    if (user) {
+      changeTheme({ theme: newTheme });
+    }
   }
 
   return (

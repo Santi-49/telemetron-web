@@ -53,19 +53,20 @@ export default function Sidebar({ toggleTheme }) {
               <span className="text">Stream</span>
             </li>
           </Link>
-          
-          <Link to="/sessions">
-            <li
-              id="sessions"
-              className={`option ${
-                selectedOption === "sessions" ? "selected" : ""
-              }`}
-              onClick={() => handleSelect("sessions")}
-            >
-              <img className="icon" src="/ima/database.svg" alt="sessions" />
-              <span className="text">Sessions</span>
-            </li>
-          </Link>
+          <ProtectedComponent requiredAuthLevel={1}>
+            <Link to="/sessions">
+              <li
+                id="sessions"
+                className={`option ${
+                  selectedOption === "sessions" ? "selected" : ""
+                }`}
+                onClick={() => handleSelect("sessions")}
+              >
+                <img className="icon" src="/ima/database.svg" alt="sessions" />
+                <span className="text">Sessions</span>
+              </li>
+            </Link>
+          </ProtectedComponent>
           <Link to="/settings">
             <li
               id="settings"
@@ -106,17 +107,32 @@ export default function Sidebar({ toggleTheme }) {
           </Link>
         </ul>
         <ul id="logout">
-          <a href="#" onClick={handleLogout}>
-            <li
-              className={`option ${
-                selectedOption === "logout" ? "selected" : ""
-              }`}
-              onClick={() => handleSelect("logout")}
-            >
-              <img className="icon" src="/ima/logout.svg" alt="Logout" />
-              <span className="text">Logout</span>
-            </li>
-          </a>
+          <ProtectedComponent requiredAuthLevel={1}>
+            <a href="#" onClick={handleLogout}>
+              <li
+                className={`option ${
+                  selectedOption === "logout" ? "selected" : ""
+                }`}
+                onClick={() => handleSelect("logout")}
+              >
+                <img className="icon" src="/ima/logout.svg" alt="Logout" />
+                <span className="text">Logout</span>
+              </li>
+            </a>
+          </ProtectedComponent>
+          <ProtectedComponent requiredAuthLevel={-1}>
+            <a href="#" onClick={handleLogout}>
+              <li
+                className={`option ${
+                  selectedOption === "login" ? "selected" : ""
+                }`}
+                onClick={() => handleSelect("login")}
+              >
+                <img className="icon" src="/ima/account.svg" alt="Login" />
+                <span className="text">Login</span>
+              </li>
+            </a>
+          </ProtectedComponent>
         </ul>
       </div>
       <div className={`dummy ${isExpanded ? "expanded" : ""}`}></div>

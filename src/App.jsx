@@ -85,11 +85,23 @@ export default function App() {
                     />
                     <Route
                       path="/settings/change-password"
-                      element={<Change_Password />}
+                      element={
+                        <ProtectedRoute
+                          requiredAuthLevel={1}
+                          redirectTo="/settings"
+                        >
+                          <Change_Password />
+                        </ProtectedRoute>}
                     />
                     <Route
                       path="/settings/edit-details"
-                      element={<Edit_Details />}
+                      element={
+                        <ProtectedRoute
+                          requiredAuthLevel={1}
+                          redirectTo="/settings"
+                        >
+                          <Edit_Details />
+                        </ProtectedRoute>}
                     />
                     <Route
                       path="/settings/users"
@@ -182,7 +194,7 @@ export default function App() {
                       path="/*"
                       element={
                         <header>
-                          <h1>Not Found</h1>
+                          <h1>404 Not Found</h1>
                         </header>
                       }
                     />

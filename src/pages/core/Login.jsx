@@ -202,6 +202,9 @@ export default function Login({ changeTheme }) {
 
   return (
     <>
+    <button className="btn btn-primary mr-4" style={{ position: "absolute", top: "20px", right: "20px" }} onClick={() => navigate("/")}>
+      Live Stream
+    </button>
       <div id="left">
         <img src="ima/icon-light.png" alt="Login" />
       </div>

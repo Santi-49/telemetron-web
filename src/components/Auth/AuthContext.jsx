@@ -15,7 +15,7 @@ const AuthLoadingContext = createContext(true);
 const AuthContext = createContext();
 
 // Public routes that don't require authentication
-const publicRoutes = ["/login", "/privacy", "/cookie-policy"];
+const publicRoutes = ["/login", "/privacy", "/cookie-policy", "/", "/settings", "/about"];
 
 // Provider component
 function AuthProvider({ children }) {
@@ -39,6 +39,9 @@ function AuthProvider({ children }) {
       const id = await identity();
       if (!id) {
         if (!publicRoutes.includes(location.pathname)) {
+          console.warn("User not authenticated, redirecting to login");
+          // trigger an error to trace the issue
+          const error = new Error("User not authenticated");
           navigate("/login");
         }
         return null;
@@ -53,7 +56,11 @@ function AuthProvider({ children }) {
       }
     } catch (error) {
       console.error("Error fetching identity:", error);
+      // Only redirect to login if not on a public route and we have a protected route
+      // This prevents redirecting when there's an error but the route doesn't require authentication
       if (!publicRoutes.includes(location.pathname)) {
+        // If we're in ProtectedRoute or a route that explicitly requires auth, we'll handle redirection there
+        setUser(null);
         navigate("/login");
       }
       return null;

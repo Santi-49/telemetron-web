@@ -19,6 +19,7 @@ export default function ProtectedRoute({
     const validateUserAccess = async () => {
       const id = await identity();
       if (!id) {
+        console.warn("User not authenticated for this route, redirecting to login");
         navigate("/login");
       } else {
         setUser(id);

@@ -13,7 +13,7 @@ export default function Settings({ toggleTheme }) {
       <header>
         <h1>Settings</h1>
       </header>
-
+      < ProtectedComponent requiredAuthLevel={1}>
       <h2>Account</h2>
       <div className="buble-container">
         <Buble_Element
@@ -29,6 +29,7 @@ export default function Settings({ toggleTheme }) {
           route="/settings/edit-details"
         />
       </div>
+      </ProtectedComponent>
       <h2>App</h2>
       <div className="buble-container">
         <Buble_Element
