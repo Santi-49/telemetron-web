@@ -34,8 +34,9 @@ export default function App() {
     document.body.setAttribute("data-bs-theme", theme);
     const link = document.querySelector("link[rel*='icon']");
     if (link) {
+      // Use public directory path for icons
       const newIcon = theme === "light" ? "icon-light.ico" : "icon-dark.ico";
-      link.href = `/${newIcon}`;
+      link.href = newIcon; // Remove the leading slash to make it relative to the base URL
     }
 
     // Set the global addMessage function
@@ -91,7 +92,8 @@ export default function App() {
                           redirectTo="/settings"
                         >
                           <Change_Password />
-                        </ProtectedRoute>}
+                        </ProtectedRoute>
+                      }
                     />
                     <Route
                       path="/settings/edit-details"
@@ -101,7 +103,8 @@ export default function App() {
                           redirectTo="/settings"
                         >
                           <Edit_Details />
-                        </ProtectedRoute>}
+                        </ProtectedRoute>
+                      }
                     />
                     <Route
                       path="/settings/users"

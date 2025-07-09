@@ -46,20 +46,16 @@ export default function Sessions() {
     end_time: { type: "datetime" },
   };
 
-  function onDelete(row) {
-    deleteSession(row.id)
-      .then((response) => {
-        if (response.status === 200) {
-          addMessage({ type: "success", text: "Session deleted successfully" });
-          setSessions(sessions.filter((session) => session.id !== row.id));
-        } else {
-          addMessage({ type: "danger", text: "Failed to delete session" });
-        }
-      })
-      .catch((error) => {
-        console.error("Error deleting session:", error);
-        addMessage({ type: "danger", text: "Error deleting session" });
-      });
+  async function onDelete(row) {
+    start();
+    const response = await deleteSession(row.id);
+    if (response.status === 200) {
+      addMessage({ type: "success", text: "Session deleted successfully" });
+      setSessions(sessions.filter((session) => session.id !== row.id));
+    } else {
+      addMessage({ type: "danger", text: "Failed to delete session" });
+    }
+    stop();
   }
 
   function onRowClick(row) {
