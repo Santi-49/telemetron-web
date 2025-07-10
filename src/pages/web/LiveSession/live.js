@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 
 
+
 export const getWeather = (lat, lon, setLiveData) => {
     // Validate inputs
     if (!lat || !lon || typeof lat !== 'number' || typeof lon !== 'number') {
@@ -31,3 +32,48 @@ export const getWeather = (lat, lon, setLiveData) => {
             // Don't update the UI on error to keep previous valid data
         });
 }
+
+export const updateSession = (event, payload, setSession, session) => {
+    if (event === "active_device") {
+        setSession(prevSession => ({
+            ...prevSession,
+            activeDevice: session.devices[payload.deviceId] || "Unknown Device"
+        }));
+    } else if (event === "lap") {
+        setSession(prevSession => ({
+            ...prevSession,
+            laps: {
+                ...prevSession.laps,
+                [payload.id]: {
+                    ...prevSession.laps[payload.id],
+                    ...payload
+                }
+            }
+        }));
+    } else if (event === "new_lap") {
+        setSession(prevSession => ({
+            ...prevSession,
+            laps: {
+                ...prevSession.laps,
+                [payload.id]: payload
+            }
+        }));
+    } else if (event === "new_position") {
+        setSession(prevSession => ({
+            ...prevSession,
+            laps: {
+                ...prevSession.laps,
+                [payload.lap_id]: {
+                    ...prevSession.laps[payload.lap_id],
+                    positions: [
+                        ...(prevSession.laps[payload.lap_id]?.positions || []),
+                        payload.position
+                    ]
+                }
+            }
+        }));
+    } else {
+        console.warn("Unhandled event type:", event, "With payload:", payload);
+    }
+}
+

@@ -25,7 +25,7 @@ import e from "cors";
 import { add } from "date-fns";
 import { set } from "nprogress";
 import weatherCodes from "./weather_codes.json";
-import { getWeather } from "./live.js";
+import { getWeather, updateSession } from "./live.js";
 
 // Function to convert wind direction in degrees to cardinal directions
 const getCardinalDirection = (degrees) => {
@@ -136,17 +136,6 @@ export default function LiveSession() {
       if (response.data.session) {
         console.log("Live session found! Updating...");
         setSession(response.data.session);
-
-        // Update weather data if available
-        if (response.data.weather) {
-          setLiveData({
-            temperature: response.data.weather.temperature || "--",
-            windspeed: response.data.weather.windspeed || "--",
-            windDirection: response.data.weather.wind_direction || 0,
-            weathercode: response.data.weather.weathercode || 0,
-            is_day: response.data.weather.is_day ?? 1,
-          });
-        }
 
         // Clear the interval once we have a session
         if (checkSessionTimerId) {
@@ -1044,7 +1033,7 @@ export default function LiveSession() {
             device: {
               component: (
                 <span style={{ fontSize: "1.5rem" }}>
-                  {liveData.deviceName || "Unknown Device"}
+                  {liveData.activeDevice || "Unknown Device"}
                 </span>
               ),
               title: "Device",
