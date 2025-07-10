@@ -13,6 +13,7 @@ import WrappedTable from "components/Table/index.jsx";
 import WrappedLapTimePlot from "components/LapTimePlot/index.jsx";
 import WrappedSpeedDistancePlot from "components/SpeedDistancePlot/index.jsx";
 import WrappedMap from "components/Map/index.jsx";
+import WrappedLiveFeatures from "components/LiveFeatures/index.jsx";
 import "../Session.css";
 import Map from "components/Map/Map.jsx";
 import {
@@ -23,6 +24,65 @@ import {
 import e from "cors";
 import { add } from "date-fns";
 import { set } from "nprogress";
+import weatherCodes from "./weather_codes.json";
+import { getWeather } from "./live.js";
+
+// Function to convert wind direction in degrees to cardinal directions
+const getCardinalDirection = (degrees) => {
+  if (degrees === undefined || degrees === null) return "";
+
+  // Define the cardinal directions (only 2-letter directions)
+  const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+  // Calculate the index into the directions array
+  // Each direction covers 45 degrees (360 / 8)
+  const index = Math.round((degrees % 360) / 45) % 8;
+
+  return directions[index];
+};
+
+// Function to get weather icon and description based on code and day/night status
+function getWeatherInfo(weathercode, isDay) {
+  if (weathercode === undefined || weathercode === null) {
+    return {
+      image: "ima/weather_icons/01d@2x.png",
+      description: "Clear",
+    };
+  }
+
+  const timeOfDay = isDay ? "day" : "night";
+
+  // Convert weathercode to string for lookup
+  const code = weathercode.toString();
+
+  // Try to get exact match first
+  if (weatherCodes[code]) {
+    return {
+      image: weatherCodes[code][timeOfDay].image,
+      description: weatherCodes[code][timeOfDay].description,
+    };
+  }
+
+  // If no exact match, find the closest match
+  // For WMO codes that might not be directly in our json
+  const availableCodes = Object.keys(weatherCodes)
+    .map(Number)
+    .sort((a, b) => a - b);
+
+  // Find the closest code less than or equal to our code
+  for (let i = availableCodes.length - 1; i >= 0; i--) {
+    if (availableCodes[i] <= weathercode) {
+      const closestCode = availableCodes[i].toString();
+      return {
+        image: weatherCodes[closestCode][timeOfDay].image,
+        description: weatherCodes[closestCode][timeOfDay].description,
+      };
+    }
+  }
+
+  // Default weather info if no code found
+  return;
+}
 
 export default function LiveSession() {
   const [session, setSession] = useState(null);
@@ -42,6 +102,13 @@ export default function LiveSession() {
   const [mapData, setMapData] = useState(null);
   const [scheduled, setScheduled] = useState(null);
   const [lastUpdate, setLastUpdate] = useState(new Date()); // Track when the data was last checked
+  const [liveData, setLiveData] = useState({
+    temperature: "--",
+    windspeed: "--",
+    windDirection: 0,
+    weathercode: 0,
+    is_day: 1,
+  }); // Store live data if needed
 
   // Track time until next check
   const [nextCheckIn, setNextCheckIn] = useState(60);
@@ -52,6 +119,7 @@ export default function LiveSession() {
     LapTimePlot: WrappedLapTimePlot,
     SpeedDistancePlot: WrappedSpeedDistancePlot,
     Map: WrappedMap,
+    LiveFeatures: WrappedLiveFeatures,
   };
 
   // Set up auto-reload timer when scheduled time is reached
@@ -68,6 +136,18 @@ export default function LiveSession() {
       if (response.data.session) {
         console.log("Live session found! Updating...");
         setSession(response.data.session);
+
+        // Update weather data if available
+        if (response.data.weather) {
+          setLiveData({
+            temperature: response.data.weather.temperature || "--",
+            windspeed: response.data.weather.windspeed || "--",
+            windDirection: response.data.weather.wind_direction || 0,
+            weathercode: response.data.weather.weathercode || 0,
+            is_day: response.data.weather.is_day ?? 1,
+          });
+        }
+
         // Clear the interval once we have a session
         if (checkSessionTimerId) {
           clearInterval(checkSessionTimerId);
@@ -167,11 +247,63 @@ export default function LiveSession() {
           column: colums,
           children: [
             {
+              id: "weather",
+              h: 3,
+              w: 2,
+              minW: 2,
+              minH: 3,
+              content: JSON.stringify({
+                name: "LiveFeatures",
+                props: {
+                  id: "weather",
+                },
+              }),
+            },
+            {
+              id: "temperature",
+              h: 3,
+              w: 2,
+              minW: 2,
+              minH: 3,
+              content: JSON.stringify({
+                name: "LiveFeatures",
+                props: {
+                  id: "temperature",
+                },
+              }),
+            },
+            {
+              id: "wind",
+              h: 3,
+              w: 2,
+              minW: 2,
+              minH: 3,
+              content: JSON.stringify({
+                name: "LiveFeatures",
+                props: {
+                  id: "wind",
+                },
+              }),
+            },
+            {
+              id: "device",
+              h: 3,
+              w: 2,
+              minW: 2,
+              minH: 3,
+              content: JSON.stringify({
+                name: "LiveFeatures",
+                props: {
+                  id: "device",
+                },
+              }),
+            },
+            {
               id: "SessionTable",
-              h: 6,
+              h: 3,
               w: ((colums - extra) * 2) / 3,
               minW: 4,
-              minH: 4,
+              minH: 2,
               content: JSON.stringify({
                 name: "Table",
                 props: {},
@@ -210,6 +342,7 @@ export default function LiveSession() {
                 props: {},
               }),
             },
+            
           ],
         };
   });
@@ -254,6 +387,18 @@ export default function LiveSession() {
       const response = await getLiveSession();
       setLastUpdate(new Date()); // Set initial last update time
       setSession(response.data.session || null);
+
+      // Check for weather data in the response
+      if (response.data.weather) {
+        setLiveData({
+          temperature: response.data.weather.temperature || "--",
+          windspeed: response.data.weather.windspeed || "--",
+          windDirection: response.data.weather.wind_direction || 0,
+          weathercode: response.data.weather.weathercode || 0,
+          is_day: response.data.weather.is_day ?? 1,
+        });
+      }
+
       console.log("Session data:", response.data.session);
       stop();
       if (response && response.status === 201) {
@@ -284,6 +429,41 @@ export default function LiveSession() {
     };
     fetchSessions();
   }, []);
+
+  useEffect(() => {
+    if (session && track && track.points && track.points.length > 0) {
+      // Initial weather update
+      if (track.points[0].lat && track.points[0].lon) {
+        getWeather(
+          track.points[0].lat,
+          track.points[0].lon,
+          setLiveData
+        );
+      } else {
+        console.warn(
+          "Track points do not have valid latitude/longitude for weather data."
+        );
+        console.log(track);
+      }
+
+      // Set up interval for weather updates every 30 seconds
+      const weatherInterval = setInterval(() => {
+        if (track.points[0].lat && track.points[0].lon) {
+          console.log("Updating weather data...");
+          getWeather(
+            track.points[0].lat,
+            track.points[0].lon,
+            setLiveData
+          );
+        }
+      }, 900000); // 15 minutes
+
+      // Clean up interval on unmount or when session/track changes
+      return () => {
+        clearInterval(weatherInterval);
+      };
+    }
+  }, [session, track]); // Depend on session and track
 
   useEffect(() => {
     if (session && session.track_id) {
@@ -549,6 +729,19 @@ export default function LiveSession() {
                   setLastUpdate(new Date());
                   if (response.data.session) {
                     setSession(response.data.session);
+
+                    // Update weather data if available
+                    if (response.data.weather) {
+                      setLiveData({
+                        temperature: response.data.weather.temperature || "--",
+                        windspeed: response.data.weather.windspeed || "--",
+                        windDirection:
+                          response.data.weather.wind_direction || 0,
+                        weathercode: response.data.weather.weathercode || 0,
+                        is_day: response.data.weather.is_day ?? 1,
+                      });
+                    }
+
                     setScheduled(null);
                   }
                 }}
@@ -743,6 +936,20 @@ export default function LiveSession() {
                     setLastUpdate(new Date());
                     if (response.data.session) {
                       setSession(response.data.session);
+
+                      // Update weather data if available
+                      if (response.data.weather) {
+                        setLiveData({
+                          temperature:
+                            response.data.weather.temperature || "--",
+                          windspeed: response.data.weather.windspeed || "--",
+                          windDirection:
+                            response.data.weather.wind_direction || 0,
+                          weathercode: response.data.weather.weathercode || 0,
+                          is_day: response.data.weather.is_day ?? 1,
+                        });
+                      }
+
                       setScheduled(null);
                     }
                   }}
@@ -791,6 +998,58 @@ export default function LiveSession() {
                 waypoints: mapData.waypoints,
               }
             : null,
+          livefeature: {
+            weather: {
+              component: (() => {
+                const weatherInfo = getWeatherInfo(
+                  liveData.weathercode || 0,
+                  liveData.is_day === 1
+                );
+                return (
+                  weatherInfo && (
+                    <img
+                      src={weatherInfo.image}
+                      alt={weatherInfo.description}
+                    />
+                  )
+                );
+              })(),
+              title: (() => {
+                const weatherInfo = getWeatherInfo(
+                  liveData.weathercode || 0,
+                  liveData.is_day === 1
+                );
+                return `Weather - ${weatherInfo.description || "Unknown"}`;
+              })(),
+              fontSize: "0.9rem",
+            },
+            temperature: {
+              component: (
+                <span style={{ fontSize: "2rem" }}>
+                  {liveData.temperature}°C
+                </span>
+              ),
+              title: "Temperature",
+              fontSize: "0.9rem",
+            },
+            wind: {
+              component: (
+                <span style={{ fontSize: "1.5rem" }}>
+                  {liveData.windspeed} km/h{" "}
+                  {getCardinalDirection(liveData.windDirection)}
+                </span>
+              ),
+              title: "Wind",
+            },
+            device: {
+              component: (
+                <span style={{ fontSize: "1.5rem" }}>
+                  {liveData.deviceName || "Unknown Device"}
+                </span>
+              ),
+              title: "Device",
+            }
+          },
         }}
       >
         {visible && (

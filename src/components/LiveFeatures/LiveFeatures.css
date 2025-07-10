@@ -1,0 +1,86 @@
+.live-features-container {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--bs-body-bg);
+}
+
+.live-features-container.dark {
+  color: #fff;
+  background-color: #222;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.live-features-container.light {
+  color: #222;
+  background-color: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.live-features-header {
+  padding: 12px 16px;
+  background-color: rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.dark .live-features-header {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.live-features-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+.live-features-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+  text-align: center; /* Add this to center text inside */
+}
+
+
+.default-content {
+  width: 100%;
+  text-align: center;
+}
+
+.feature-value {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.no-data {
+  color: #888;
+  font-style: italic;
+}
+
+/* Complete Laps Counter specific styles */
+.complete-laps-counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.counter-value {
+  font-size: 4rem;
+  font-weight: bold;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.counter-label {
+  font-size: 1.2rem;
+  color: #888;
+}

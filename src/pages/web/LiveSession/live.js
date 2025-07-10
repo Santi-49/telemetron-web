@@ -1,0 +1,33 @@
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+
+
+export const getWeather = (lat, lon, setLiveData) => {
+    // Validate inputs
+    if (!lat || !lon || typeof lat !== 'number' || typeof lon !== 'number') {
+        console.warn("Invalid coordinates for weather data:", { lat, lon });
+        return;
+    }
+    
+    axios.get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)
+        .then(response => {
+            if (!response.data) {
+                throw new Error("No data received from weather API");
+            }
+            const data = response.data.current_weather || {};
+            console.log("Weather data received:", data);
+            setLiveData(prevState => ({
+                ...prevState,
+                temperature: data.temperature ?? "--",
+                windspeed: data.windspeed ?? "--",
+                windDirection: data.winddirection ?? 0,
+                weathercode: data.weathercode ?? 0,
+                is_day: data.is_day ?? 1,
+                lastUpdated: new Date().toISOString() // Add timestamp for last update
+            }));
+        })
+        .catch(error => {
+            console.error("Error fetching weather data:", error);
+            // Don't update the UI on error to keep previous valid data
+        });
+}
