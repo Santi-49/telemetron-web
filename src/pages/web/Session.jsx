@@ -205,7 +205,7 @@ export default function Session() {
 
       // Extract unique lap types from session data
       const uniqueTypes = [
-        ...new Set(session.laps.map((lap) => lap.type)),
+        ...new Set(Object.values(session.laps).map((lap) => lap.type)),
       ].filter(Boolean);
       setLapTypes(uniqueTypes);
       //console.log("Available lap types:", uniqueTypes);
@@ -238,7 +238,9 @@ export default function Session() {
 
   useEffect(() => {
     if (selectedLaps && session) {
-      const laps = session.laps.filter((lap) => selectedLaps[lap.id]);
+      const laps = Object.values(session.laps).filter(
+        (lap) => selectedLaps[lap.id]
+      );
 
       // Convert time_delta from string to seconds for the plot
       const processedLaps = laps.map((lap) => ({
@@ -249,7 +251,7 @@ export default function Session() {
       }));
 
       const processedData = {
-        devices: session ? session.devices : "Loading...",
+        devices: session.devices,
         laps: processedLaps,
       };
       setData(processedData);
@@ -291,8 +293,10 @@ export default function Session() {
       if (!session) return "-";
 
       // Get all complete laps sorted by number from the same device
-      const completeLaps = session.laps
-        .filter((lap) => lap.type === "Complete" && lap.device_id === row.device_id)
+      const completeLaps = Object.values(session.laps)
+        .filter(
+          (lap) => lap.type === "Complete" && lap.device_id === row.device_id
+        )
         .sort((a, b) => a.number - b.number);
 
       // Find the current lap's index in the sorted complete laps
@@ -347,7 +351,7 @@ export default function Session() {
     if (!session) return;
 
     const allSelected = {};
-    session.laps.forEach((lap) => {
+    Object.values(session.laps).forEach((lap) => {
       allSelected[lap.id] = true;
     });
     setSelectedLaps(allSelected);
@@ -390,7 +394,7 @@ export default function Session() {
     } else {
       // Select laps that match any of the active filters
       const newSelection = {};
-      session.laps.forEach((lap) => {
+      Object.values(session.laps).forEach((lap) => {
         if (newFilters.includes(lap.type)) {
           newSelection[lap.id] = true;
         }
@@ -402,7 +406,7 @@ export default function Session() {
   function toggleSelectAll() {
     // Check if all laps are currently selected
     if (session) {
-      const allLapsCount = session.laps.length;
+      const allLapsCount = Object.keys(session.laps).length;
       const selectedLapsCount =
         Object.values(selectedLaps).filter(Boolean).length;
 
@@ -588,7 +592,7 @@ export default function Session() {
         value={{
           headers: headers,
           cols: cols,
-          rows: session ? session.laps : [],
+          rows: session ? Object.values(session.laps) : [],
           isLoading: !session,
           onRowClick: onRowClick,
           filter_types: filters,

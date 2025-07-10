@@ -1,4 +1,4 @@
-import React, { useState, useContext, useRef, useEffect, memo } from "react";
+import React, { useState, useContext, useRef, useEffect, memo, use } from "react";
 import CanvasJSReact from "@canvasjs/react-charts";
 import { ThemeContext } from "components/ThemeContext";
 import PropTypes from "prop-types";
@@ -220,6 +220,10 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
           : themeSettings.light.backgroundColor,
     }));
   }, [theme]);
+
+  useEffect(() => {
+    console.log("Data updated:", data);
+  }, [data]);
 
   if (!data || !data.devices || !data.laps || data.laps.length === 0) {
     return (

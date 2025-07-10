@@ -315,7 +315,7 @@ export default function LiveSession() {
 
       // Extract unique lap types from session data
       const uniqueTypes = [
-        ...new Set(session.laps.map((lap) => lap.type)),
+        ...new Set(Object.values(session.laps).map((lap) => lap.type)),
       ].filter(Boolean);
       setLapTypes(uniqueTypes);
       //console.log("Available lap types:", uniqueTypes);
@@ -348,7 +348,10 @@ export default function LiveSession() {
 
   useEffect(() => {
     if (selectedLaps && session) {
-      const laps = session.laps.filter((lap) => selectedLaps[lap.id]);
+      // Filter the laps based on selection status being true
+      const laps = Object.values(session.laps).filter(
+        (lap) => selectedLaps[lap.id] === true
+      );
 
       // Convert time_delta from string to seconds for the plot
       const processedLaps = laps.map((lap) => ({
@@ -359,17 +362,17 @@ export default function LiveSession() {
       }));
 
       const processedData = {
-        device_name: session ? session.device_name : "Loading...",
+        devices: session.devices || {},
         laps: processedLaps,
       };
-      setData([processedData]);
+      setData(processedData);
 
       // Process position data for the speed-distance plot
       const processedPositionData = {
-        device_name: session ? session.device_name : "Loading...",
+        devices: session.devices || {},
         laps: laps,
       };
-      setPositionData([processedPositionData]);
+      setPositionData(processedPositionData);
 
       const polylines = processedPositionData.laps.map((lap, index) => ({
         position: lap.positions.map((pos) => [pos.latitude, pos.longitude]),
@@ -390,10 +393,10 @@ export default function LiveSession() {
 
   function onRowClick(row) {
     //console.log(row);
-    // Toggle selection state
+    // Toggle selection state with explicit boolean values
     setSelectedLaps((prev) => ({
       ...prev,
-      [row.id]: !prev[row.id],
+      [row.id]: prev[row.id] === true ? false : true,
     }));
   }
 
@@ -408,7 +411,7 @@ export default function LiveSession() {
       if (!session) return "-";
 
       // Get all complete laps sorted by number
-      const completeLaps = session.laps
+      const completeLaps = Object.values(session.laps)
         .filter((lap) => lap.type === "Complete")
         .sort((a, b) => a.number - b.number);
 
@@ -447,14 +450,14 @@ export default function LiveSession() {
   };
 
   function getRowClassName(row) {
-    return selectedLaps[row.id] ? "selected-row" : "";
+    return selectedLaps[row.id] === true ? "selected-row" : "";
   }
 
   function selectAllLaps() {
     if (!session) return;
 
     const allSelected = {};
-    session.laps.forEach((lap) => {
+    Object.values(session.laps).forEach((lap) => {
       allSelected[lap.id] = true;
     });
     setSelectedLaps(allSelected);
@@ -462,7 +465,16 @@ export default function LiveSession() {
   }
 
   function deselectAllLaps() {
-    setSelectedLaps({});
+    if (!session) {
+      setSelectedLaps({});
+    } else {
+      // Explicitly set all lap IDs to false for more efficient updates
+      const allDeselected = {};
+      Object.keys(session.laps).forEach((lapId) => {
+        allDeselected[lapId] = false;
+      });
+      setSelectedLaps(allDeselected);
+    }
     setActiveFilters([]);
   }
 
@@ -497,9 +509,11 @@ export default function LiveSession() {
     } else {
       // Select laps that match any of the active filters
       const newSelection = {};
-      session.laps.forEach((lap) => {
+      Object.values(session.laps).forEach((lap) => {
         if (newFilters.includes(lap.type)) {
           newSelection[lap.id] = true;
+        } else {
+          newSelection[lap.id] = false;
         }
       });
       setSelectedLaps(newSelection);
@@ -509,9 +523,10 @@ export default function LiveSession() {
   function toggleSelectAll() {
     // Check if all laps are currently selected
     if (session) {
-      const allLapsCount = session.laps.length;
-      const selectedLapsCount =
-        Object.values(selectedLaps).filter(Boolean).length;
+      const allLapsCount = Object.keys(session.laps).length;
+      const selectedLapsCount = Object.entries(selectedLaps).filter(
+        ([id, isSelected]) => isSelected === true
+      ).length;
 
       if (selectedLapsCount === allLapsCount) {
         deselectAllLaps();
@@ -761,7 +776,7 @@ export default function LiveSession() {
         value={{
           headers: headers,
           cols: cols,
-          rows: session ? session.laps : [],
+          rows: session ? Object.values(session.laps) : [],
           isLoading: !session,
           onRowClick: onRowClick,
           filter_types: filters,
