@@ -27,6 +27,7 @@ export default function Table({
   const [filters, setFilters] = useState(filter_types || {});
   const { addMessage } = useContext(MessageContext);
   const [showClear, setShowClear] = useState(false);
+  const [deletingRows, setDeletingRows] = useState(new Set());
 
   // Set loading cursor
   useEffect(() => {
@@ -61,7 +62,25 @@ export default function Table({
   const handleDelete = useCallback(
     (row) => {
       if (onDelete) {
-        onDelete(row);
+        // Add row to deleting set to temporarily hide it
+        setDeletingRows((prevDeletingRows) => {
+          const newDeletingRows = new Set(prevDeletingRows);
+          newDeletingRows.add(JSON.stringify(row));
+          return newDeletingRows;
+        });
+
+        // Call the provided onDelete function
+        Promise.resolve(onDelete(row)).finally(() => {
+          // After onDelete completes, wait 2 more seconds before showing the row again
+          // (if it's still in the data - the parent component might have removed it)
+          setTimeout(() => {
+            setDeletingRows((prevDeletingRows) => {
+              const newDeletingRows = new Set(prevDeletingRows);
+              newDeletingRows.delete(JSON.stringify(row));
+              return newDeletingRows;
+            });
+          }, 2000);
+        });
       }
     },
     [onDelete]
@@ -167,36 +186,43 @@ export default function Table({
         <tbody>
           {isLoading
             ? skeletonRows
-            : displayRows.map((row, rowIndex) => (
-                <tr
-                  key={`row-${rowIndex}`}
-                  onClick={() => handleClick(row)}
-                  className={`${onRowClick ? "clickable-row" : ""} ${
-                    getRowClassName ? getRowClassName(row) : ""
-                  }`.trim()}
-                >
-                  {cols.map((col, cellIndex) => (
-                    <td key={`cell-${rowIndex}-${cellIndex}`}>
-                      {columnRenderers && columnRenderers[col]
-                        ? columnRenderers[col](row)
-                        : row[col]}
-                    </td>
-                  ))}
-                  {onDelete && (
-                    <td>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDelete(row);
-                        }}
-                        className="btn btn-danger"
-                      >
-                        <img src="/ima/delete.svg" alt="Delete" />
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
+            : displayRows.map((row, rowIndex) => {
+                // Skip rendering rows that are currently being deleted
+                if (deletingRows.has(JSON.stringify(row))) {
+                  return null;
+                }
+
+                return (
+                  <tr
+                    key={`row-${rowIndex}`}
+                    onClick={() => handleClick(row)}
+                    className={`${onRowClick ? "clickable-row" : ""} ${
+                      getRowClassName ? getRowClassName(row) : ""
+                    }`.trim()}
+                  >
+                    {cols.map((col, cellIndex) => (
+                      <td key={`cell-${rowIndex}-${cellIndex}`}>
+                        {columnRenderers && columnRenderers[col]
+                          ? columnRenderers[col](row)
+                          : row[col]}
+                      </td>
+                    ))}
+                    {onDelete && (
+                      <td>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(row);
+                          }}
+                          className="btn btn-danger"
+                        >
+                          <img src="/ima/delete.svg" alt="Delete" />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
         </tbody>
       </table>
     </>
