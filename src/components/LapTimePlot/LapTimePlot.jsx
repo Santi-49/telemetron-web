@@ -184,12 +184,26 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
     // Add 15% margin on top of the maximum value
     const axisYMaximum = maxLapTime > 0 ? maxLapTime * 1.15 : undefined;
 
+    // Calculate appropriate interval based on max lap time
+    // Using predefined intervals: 20, 30, 60, 120, 180, 300, 600 seconds
+    let yAxisInterval = 20; // Default smallest interval
+    const predefinedIntervals = [20, 30, 60, 120, 180, 300, 600];
+
+    // Find the appropriate interval that will show 4-8 grid lines
+    for (const interval of predefinedIntervals) {
+      if (maxLapTime / interval < 8) {
+        yAxisInterval = interval;
+        break;
+      }
+    }
+
     setChartOptions((prev) => ({
       ...prev,
       data: processedData,
       axisY: {
         ...prev.axisY,
         maximum: axisYMaximum,
+        interval: yAxisInterval, // Dynamic interval based on data range
       },
     }));
   }, [data, theme]);

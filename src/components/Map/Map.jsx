@@ -181,10 +181,6 @@ function MapAutoFit({ waypoints, polylines, autoFit, padding, onLoadAutoFit }) {
     }
   }, [map, waypoints, polylines, autoFit, onLoadAutoFit, padding]);
 
-  useEffect(() => {
-    console.log("Map component rendered with polylines:", polylines);
-  }, [polylines]);
-
   return null;
 }
 

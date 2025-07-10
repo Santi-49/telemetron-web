@@ -258,9 +258,14 @@ const SpeedDistancePlot = memo(
         data: processedData,
         axisY: {
           ...prev.axisY,
-          minimum: 0, // Ensure minimum is always 0
-          maximum: 50, // Fixed maximum of 50 km/h
-          interval: 10, // Create intervals of 10 km/h
+          minimum: 0,
+          maximum: Math.max(maxSpeed * 1.25, 50), // Dynamic maximum with 10% buffer, at least 200
+          interval: Math.ceil(maxSpeed / 5), // Dynamic interval based on max speed
+        },
+        axisX: {
+          ...prev.axisX,
+          minimum: 0,
+          maximum: maxDistance, // Add 5% buffer to max distance
         },
       }));
     }, [data, theme, smoothing, windowSize]);
