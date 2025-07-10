@@ -271,7 +271,7 @@ export default function LiveSession() {
             ).toLocaleString()}`,
           });
         }
-      } else if (response.status !== 201) {
+      } else if (response.status > 210) {
         console.error("Failed to fetch session:", response);
         addMessage({
           type: "danger",
