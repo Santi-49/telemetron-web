@@ -84,6 +84,90 @@ function getWeatherInfo(weathercode, isDay) {
   return;
 }
 
+// Helper function to convert time string to seconds
+const timeStringToSeconds = (timeString) => {
+  if (!timeString) return 0;
+
+  // Handle format like "0:08:30.493509" (H:MM:SS.microseconds)
+  const parts = timeString.split(":");
+  if (parts.length === 3) {
+    const hours = parseInt(parts[0], 10);
+    const minutes = parseInt(parts[1], 10);
+    const seconds = parseFloat(parts[2]);
+    return hours * 3600 + minutes * 60 + seconds;
+  }
+
+  // Handle format like "08:30.493509" (MM:SS.microseconds)
+  if (parts.length === 2) {
+    const minutes = parseInt(parts[0], 10);
+    const seconds = parseFloat(parts[1]);
+    return minutes * 60 + seconds;
+  }
+
+  // Handle format like "30.493509" (seconds only)
+  return parseFloat(timeString) || 0;
+};
+
+// Helper to get best sector/lap times
+function getBestTimes(session) {
+  if (!session || !session.laps) return { sector: {}, lap: {} };
+  const sectorBest = {}; // overall best per sector
+  const sectorPersonalBest = {}; // device personal best per sector
+  const lapBest = { overall: null, personal: {} };
+  const laps = Object.values(session.laps);
+  // Only consider laps with type === "Complete" for lap time bests
+  const completeLaps = laps.filter((lap) => lap.type === "Complete");
+  // Find overall best sector times
+  session.sectors.forEach((sector, idx) => {
+    const sectorName = sector.name;
+    sectorBest[sectorName] = Math.min(
+      ...laps.map((lap) =>
+        lap[sectorName] ? timeStringToSeconds(lap[sectorName]) : Infinity
+      )
+    );
+  });
+  // Find personal best sector times per device
+  laps.forEach((lap) => {
+    if (!lap.device_id) return;
+    if (!sectorPersonalBest[lap.device_id])
+      sectorPersonalBest[lap.device_id] = {};
+    session.sectors.forEach((sector, idx) => {
+      const sectorName = sector.name;
+      const val = lap[sectorName]
+        ? timeStringToSeconds(lap[sectorName])
+        : Infinity;
+      if (
+        sectorPersonalBest[lap.device_id][sectorName] === undefined ||
+        val < sectorPersonalBest[lap.device_id][sectorName]
+      ) {
+        sectorPersonalBest[lap.device_id][sectorName] = val;
+      }
+    });
+    // Lap time (only for complete laps)
+    if (lap.type === "Complete") {
+      const lapTime = lap.time_delta
+        ? timeStringToSeconds(lap.time_delta)
+        : Infinity;
+      if (
+        lapBest.personal[lap.device_id] === undefined ||
+        lapTime < lapBest.personal[lap.device_id]
+      ) {
+        lapBest.personal[lap.device_id] = lapTime;
+      }
+    }
+  });
+  // Overall best lap time (only for complete laps)
+  lapBest.overall = Math.min(
+    ...completeLaps.map((lap) =>
+      lap.time_delta ? timeStringToSeconds(lap.time_delta) : Infinity
+    )
+  );
+  return {
+    sector: { overall: sectorBest, personal: sectorPersonalBest },
+    lap: lapBest,
+  };
+}
+
 export default function LiveSession() {
   const [session, setSession] = useState(null);
   const { addMessage } = useContext(MessageContext);
@@ -117,8 +201,6 @@ export default function LiveSession() {
       disconnect();
       setDisconnect(null);
     }
-
-
   }, [session]);
 
   const [selectedLaps, setSelectedLaps] = useState({}); // Key lap id
@@ -480,8 +562,6 @@ export default function LiveSession() {
     }
   }, [track]); // Depend on session and track
 
-
-
   useEffect(() => {
     if (session) {
       const sectorNames = session.sectors.map((sector) => sector.name);
@@ -500,30 +580,6 @@ export default function LiveSession() {
       //console.log("Available lap types:", uniqueTypes);
     }
   }, [session]);
-
-  // Helper function to convert time string to seconds
-  const timeStringToSeconds = (timeString) => {
-    if (!timeString) return 0;
-
-    // Handle format like "0:08:30.493509" (H:MM:SS.microseconds)
-    const parts = timeString.split(":");
-    if (parts.length === 3) {
-      const hours = parseInt(parts[0], 10);
-      const minutes = parseInt(parts[1], 10);
-      const seconds = parseFloat(parts[2]);
-      return hours * 3600 + minutes * 60 + seconds;
-    }
-
-    // Handle format like "08:30.493509" (MM:SS.microseconds)
-    if (parts.length === 2) {
-      const minutes = parseInt(parts[0], 10);
-      const seconds = parseFloat(parts[1]);
-      return minutes * 60 + seconds;
-    }
-
-    // Handle format like "30.493509" (seconds only)
-    return parseFloat(timeString) || 0;
-  };
 
   useEffect(() => {
     if (selectedLaps && session) {
@@ -561,7 +617,7 @@ export default function LiveSession() {
         },
         name: "Lap: " + String(lap.number),
       }));
-      
+
       setLapData(polylines);
 
       if (session.activeLapId) {
@@ -573,7 +629,7 @@ export default function LiveSession() {
             weight: 2,
             opacity: 0.8,
           },
-        }
+        };
         setActiveLap([polyline]);
       }
 
@@ -583,8 +639,8 @@ export default function LiveSession() {
             session.activePosition.latitude,
             session.activePosition.longitude,
           ],
-          name: session.activeDevice.name
-        }
+          name: session.activeDevice.name,
+        };
         setActivePosition([waypoint]);
       }
     }
@@ -603,6 +659,8 @@ export default function LiveSession() {
       [row.id]: prev[row.id] === true ? false : true,
     }));
   }
+
+  const bestTimes = session ? getBestTimes(session) : null;
 
   const columnRenderers = {
     // Renderer for the previous lap time difference column
@@ -648,6 +706,50 @@ export default function LiveSession() {
         <span className={className}>
           {sign}
           {formattedDiff}s
+        </span>
+      );
+    },
+    // Sector columns
+    ...(session &&
+      session.sectors.reduce((acc, sector) => {
+        acc[sector.name] = (row) => {
+          const val = row[sector.name];
+          if (!val) return "-";
+          const time = timeStringToSeconds(val);
+          const deviceId = row.device_id;
+          let style = {};
+          // Overall best
+          if (bestTimes && time === bestTimes.sector.overall[sector.name]) {
+            style = { color: "purple", fontWeight: "bold" };
+          } else if (
+            bestTimes &&
+            bestTimes.sector.personal[deviceId] &&
+            time === bestTimes.sector.personal[deviceId][sector.name]
+          ) {
+            style = { color: "green", fontWeight: "bold" };
+          }
+          return <span style={style}>{val}</span>;
+        };
+        return acc;
+      }, {})),
+    // Lap time column
+    time_delta: (row) => {
+      const val = row.time_delta;
+      if (!val) return "-";
+      const time = typeof val === "number" ? val : timeStringToSeconds(val);
+      const deviceId = row.device_id;
+      let style = {};
+      // Only color if row.type === "Complete"
+      if (row.type === "Complete") {
+        if (bestTimes && time === bestTimes.lap.overall) {
+          style = { color: "purple", fontWeight: "bold" };
+        } else if (bestTimes && bestTimes.lap.personal[deviceId] === time) {
+          style = { color: "green", fontWeight: "bold" };
+        }
+      }
+      return (
+        <span style={style}>
+          {typeof val === "number" ? val.toFixed(3) : val}
         </span>
       );
     },
