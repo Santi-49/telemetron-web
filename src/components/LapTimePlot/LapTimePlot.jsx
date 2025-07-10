@@ -137,6 +137,7 @@ const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
     const lapsByDevice = {};
     data.laps.forEach((lap) => {
       if (!lap.device_id) return;
+      if (!lap.time_delta || !lap.end_time) return;
 
       if (!lapsByDevice[lap.device_id]) {
         lapsByDevice[lap.device_id] = [];

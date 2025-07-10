@@ -215,6 +215,7 @@ const SpeedDistancePlot = memo(
                 }
                 if (position.distance > maxDistance) {
                   maxDistance = position.distance;
+                  return {};
                 }
 
                 return {
@@ -224,7 +225,8 @@ const SpeedDistancePlot = memo(
                   slope: position.slope,
                   lapNumber: lap.number,
                 };
-              });
+              })
+              .filter((point) => point)
 
             // Sort by distance to ensure proper line connection
             dataPoints.sort((a, b) => a.x - b.x);

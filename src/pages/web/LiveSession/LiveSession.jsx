@@ -1,7 +1,7 @@
 import Table from "components/Table/Table";
 import { useEffect, useState, useContext, useRef, use } from "react";
 import { useParams } from "react-router-dom";
-import { getLiveSession, getTrack } from "~/src/api/api.js";
+import { getLiveSession, getTrack, conectStream } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { useLoading } from "components/LoadingContext";
@@ -88,6 +88,39 @@ export default function LiveSession() {
   const [session, setSession] = useState(null);
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();
+  const [disconnect, setDisconnect] = useState(null);
+
+  useEffect(() => {
+    // If there is a session and not already connected, connect to SSE
+    if (session && !disconnect) {
+      console.log("Connecting to live stream...");
+      const disc = conectStream(updateSession, setSession, session);
+      setDisconnect(() => disc);
+
+      const fetchTrack = async (id) => {
+        start();
+        const result = await getTrack(id);
+        if (result.status === 200) {
+          setTrack(result.data);
+          setMapData(getMapData(result.data));
+        } else {
+          addMessage({ type: "danger", text: "Error fetching track" });
+        }
+        stop();
+      };
+
+      fetchTrack(session.track_id);
+    }
+
+    // If there is no session and a disconnect function exists, disconnect SSE
+    if (!session && disconnect) {
+      disconnect();
+      setDisconnect(null);
+    }
+
+
+  }, [session]);
+
   const [selectedLaps, setSelectedLaps] = useState({}); // Key lap id
   const gsRef = useRef(null);
   const [visible, setVisible] = useState(true);
@@ -99,6 +132,8 @@ export default function LiveSession() {
   const [lapTypes, setLapTypes] = useState([]); // Store unique lap types
   const [track, setTrack] = useState(null);
   const [lapData, setLapData] = useState([]); // Store lap data if needed
+  const [activeLap, setActiveLap] = useState([]); // Store active lap polyline if needed
+  const [activePosition, setActivePosition] = useState([]); // Store active position waypoint if needed
   const [mapData, setMapData] = useState(null);
   const [scheduled, setScheduled] = useState(null);
   const [lastUpdate, setLastUpdate] = useState(new Date()); // Track when the data was last checked
@@ -289,7 +324,7 @@ export default function LiveSession() {
             },
             {
               id: "SessionTable",
-              h: 3,
+              h: 7,
               w: ((colums - extra) * 2) / 3,
               minW: 4,
               minH: 2,
@@ -300,7 +335,7 @@ export default function LiveSession() {
             },
             {
               id: "TrackMap",
-              h: 13,
+              h: 10,
               w: (colums - extra) / 3 + extra,
               minW: 3,
               minH: 4,
@@ -312,7 +347,7 @@ export default function LiveSession() {
             {
               id: "LapTimePlot",
               h: 7,
-              w: ((colums - extra) * 2) / 3,
+              w: colums,
               minW: 3,
               minH: 4,
               content: JSON.stringify({
@@ -331,7 +366,6 @@ export default function LiveSession() {
                 props: {},
               }),
             },
-            
           ],
         };
   });
@@ -423,11 +457,7 @@ export default function LiveSession() {
     if (session && track && track.points && track.points.length > 0) {
       // Initial weather update
       if (track.points[0].lat && track.points[0].lon) {
-        getWeather(
-          track.points[0].lat,
-          track.points[0].lon,
-          setLiveData
-        );
+        getWeather(track.points[0].lat, track.points[0].lon, setLiveData);
       } else {
         console.warn(
           "Track points do not have valid latitude/longitude for weather data."
@@ -439,11 +469,7 @@ export default function LiveSession() {
       const weatherInterval = setInterval(() => {
         if (track.points[0].lat && track.points[0].lon) {
           console.log("Updating weather data...");
-          getWeather(
-            track.points[0].lat,
-            track.points[0].lon,
-            setLiveData
-          );
+          getWeather(track.points[0].lat, track.points[0].lon, setLiveData);
         }
       }, 900000); // 15 minutes
 
@@ -452,25 +478,9 @@ export default function LiveSession() {
         clearInterval(weatherInterval);
       };
     }
-  }, [session, track]); // Depend on session and track
+  }, [track]); // Depend on session and track
 
-  useEffect(() => {
-    if (session && session.track_id) {
-      const fetchTrack = async (id) => {
-        start();
-        const result = await getTrack(id);
-        if (result.status === 200) {
-          setTrack(result.data);
-          setMapData(getMapData(result.data));
-        } else {
-          addMessage({ type: "danger", text: "Error fetching track" });
-        }
-        stop();
-      };
 
-      fetchTrack(session.track_id);
-    }
-  }, [session]);
 
   useEffect(() => {
     if (session) {
@@ -551,9 +561,33 @@ export default function LiveSession() {
         },
         name: "Lap: " + String(lap.number),
       }));
+      
       setLapData(polylines);
+
+      if (session.activeLapId) {
+        const a_lap = session.laps[session.activeLapId];
+        const polyline = {
+          position: a_lap.positions.map((pos) => [pos.latitude, pos.longitude]),
+          lineOptions: {
+            color: "#ff0000",
+            weight: 4,
+          },
+        }
+        setActiveLap([polyline]);
+      }
+
+      if (session.activePosition) {
+        const waypoint = {
+          position: [
+            session.activePosition.latitude,
+            session.activePosition.longitude,
+          ],
+          name: session.activeDevice.name
+        }
+        setActivePosition([waypoint]);
+      }
     }
-  }, [selectedLaps]);
+  }, [selectedLaps, session]);
 
   const filters = {
     number: { type: "number" },
@@ -983,8 +1017,8 @@ export default function LiveSession() {
           mapData: mapData
             ? {
                 center: mapData.center,
-                polylines: [...mapData.polylines, ...lapData],
-                waypoints: mapData.waypoints,
+                polylines: [...mapData.polylines, ...lapData, ...activeLap],
+                waypoints: [...mapData.waypoints, ...activePosition],
               }
             : null,
           livefeature: {
@@ -1033,11 +1067,11 @@ export default function LiveSession() {
             device: {
               component: (
                 <span style={{ fontSize: "1.5rem" }}>
-                  {liveData.activeDevice || "Unknown Device"}
+                  {session.activeDevice?.name || "Unknown Device"}
                 </span>
               ),
               title: "Device",
-            }
+            },
           },
         }}
       >

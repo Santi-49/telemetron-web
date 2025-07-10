@@ -341,3 +341,29 @@ export const getLiveSession = async () => {
     const response = await getData('/live_session');
     return response;
 };
+
+export const conectStream = (updateSession, setSession, session, onError) => {
+    const eventSource = new EventSource(import.meta.env.VITE_API_URL + '/live_stream');
+
+    eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log('EventSource message:', data);
+        if (data.event && updateSession) {
+            updateSession(data.event, data.payload, setSession, session);
+        }
+    };
+
+    eventSource.onerror = (error) => {
+        console.error('EventSource error:', error);
+        if (onError) {
+            onError(error);
+        }
+        eventSource.close();
+    };
+
+    // Return disconnect function for cleanup
+    return () => {
+        eventSource.close();
+        console.log('EventSource connection closed');
+    };
+};

@@ -37,7 +37,7 @@ export const updateSession = (event, payload, setSession, session) => {
     if (event === "active_device") {
         setSession(prevSession => ({
             ...prevSession,
-            activeDevice: session.devices[payload.deviceId] || "Unknown Device"
+            activeDevice: {name: session.devices[payload.deviceId], id: payload.deviceId}
         }));
     } else if (event === "lap") {
         setSession(prevSession => ({
@@ -51,27 +51,38 @@ export const updateSession = (event, payload, setSession, session) => {
             }
         }));
     } else if (event === "new_lap") {
-        setSession(prevSession => ({
-            ...prevSession,
-            laps: {
-                ...prevSession.laps,
-                [payload.id]: payload
-            }
-        }));
-    } else if (event === "new_position") {
-        setSession(prevSession => ({
-            ...prevSession,
-            laps: {
-                ...prevSession.laps,
-                [payload.lap_id]: {
-                    ...prevSession.laps[payload.lap_id],
-                    positions: [
-                        ...(prevSession.laps[payload.lap_id]?.positions || []),
-                        payload.position
-                    ]
+        setSession(prevSession => {
+            const updatedSession = {
+                ...prevSession,
+                laps: {
+                    ...prevSession.laps,
+                    [payload.id]: payload
                 }
+            };
+            return updatedSession;
+        });
+    } else if (event === "new_position") {
+        setSession(prevSession => {
+            const isActiveDevice = prevSession.activeDevice && payload.position.device_id === prevSession.activeDevice.id;
+            const updatedSession = {
+                ...prevSession,
+                laps: {
+                    ...prevSession.laps,
+                    [payload.lap_id]: {
+                        ...prevSession.laps[payload.lap_id],
+                        positions: [
+                            ...(prevSession.laps[payload.lap_id]?.positions || []),
+                            payload.position
+                        ]
+                    }
+                }
+            };
+            if (isActiveDevice) {
+                updatedSession.activePosition = payload.position;
+                updatedSession.activeLapId = payload.lap_id;
             }
-        }));
+            return updatedSession;
+        });
     } else {
         console.warn("Unhandled event type:", event, "With payload:", payload);
     }
