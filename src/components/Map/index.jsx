@@ -16,6 +16,8 @@ const WrappedMap = (props) => {
       center={mapData.center}
       polylines={mapData.polylines}
       waypoints={mapData.waypoints}
+      autoFit={false}
+      onLoadAutoFit={true}
     />
   );
 };
