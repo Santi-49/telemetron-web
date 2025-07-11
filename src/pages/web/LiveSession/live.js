@@ -83,6 +83,34 @@ export const updateSession = (event, payload, setSession, session) => {
             }
             return updatedSession;
         });
+    } else if (event === "lap_count") {
+        setSession(prevSession => ({
+            ...prevSession,
+            n_laps: payload
+        }));
+    } else if (event === "weather") {
+        setSession(prevSession => ({
+            ...prevSession,
+            weather: payload
+        }));
+    } else if (event === "device_status") {
+        setSession(prevSession => ({
+            ...prevSession,
+            devices: {
+                ...prevSession.devices,
+                [payload.deviceId]: payload.status
+            }
+        }));
+    } else if (event === "session_end") {
+        setSession(prevSession => ({
+            ...prevSession,
+            ended: true
+        }));
+    } else if (event === "session_start") {
+        setSession(prevSession => ({
+            ...prevSession,
+            started: true
+        }));
     } else {
         console.warn("Unhandled event type:", event, "With payload:", payload);
     }

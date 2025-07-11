@@ -409,6 +409,19 @@ export default function LiveSession() {
               }),
             },
             {
+              id: "n_laps",
+              h: 3,
+              w: 2,
+              minW: 2,
+              minH: 3,
+              content: JSON.stringify({
+                name: "LiveFeatures",
+                props: {
+                  id: "n_laps",
+                },
+              }),
+            },
+            {
               id: "SessionTable",
               h: 7,
               w: ((colums - extra) * 2) / 3,
@@ -1201,6 +1214,16 @@ export default function LiveSession() {
                 </span>
               ),
               title: "Device",
+            },
+            n_laps: {
+              component: (
+                <span style={{ fontSize: "1.5rem" }}>
+                  {typeof session.n_laps === "number"
+                    ? `${session.n_laps} laps`
+                    : "No data"}
+                </span>
+              ),
+              title: "# Laps",
             },
           },
         }}
