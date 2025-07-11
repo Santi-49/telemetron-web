@@ -367,3 +367,8 @@ export const conectStream = (updateSession, setSession, session, onError) => {
         console.log('EventSource connection closed');
     };
 };
+
+export const deleteLiveSession = async () => {
+    const response = await deleteData('/live_session');
+    return response;
+}

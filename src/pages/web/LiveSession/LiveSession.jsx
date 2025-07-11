@@ -1,7 +1,7 @@
 import Table from "components/Table/Table";
 import { useEffect, useState, useContext, useRef, use } from "react";
 import { useParams } from "react-router-dom";
-import { getLiveSession, getTrack, conectStream } from "~/src/api/api.js";
+import { getLiveSession, getTrack, conectStream, deleteLiveSession } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { useLoading } from "components/LoadingContext";
@@ -26,6 +26,7 @@ import { add } from "date-fns";
 import { set } from "nprogress";
 import weatherCodes from "./weather_codes.json";
 import { getWeather, updateSession } from "./live.js";
+import { useAuth } from "components/Auth/AuthContext.jsx";
 
 // Function to convert wind direction in degrees to cardinal directions
 const getCardinalDirection = (degrees) => {
@@ -180,26 +181,10 @@ export default function LiveSession() {
       console.log("Connecting to live stream...");
       const disc = conectStream(updateSession, setSession, session);
       setDisconnect(() => disc);
-
-      const fetchTrack = async (id) => {
-        start();
-        const result = await getTrack(id);
-        if (result.status === 200) {
-          setTrack(result.data);
-          setMapData(getMapData(result.data));
-        } else {
-          addMessage({ type: "danger", text: "Error fetching track" });
-        }
-        stop();
-      };
-
-      fetchTrack(session.track_id);
-    }
-
-    // If there is no session and a disconnect function exists, disconnect SSE
-    if (!session && disconnect) {
-      disconnect();
-      setDisconnect(null);
+      // return () => {
+      //   disc();
+      //   setDisconnect(null);
+      // };
     }
   }, [session]);
 
@@ -226,9 +211,28 @@ export default function LiveSession() {
     weathercode: 0,
     is_day: 1,
   }); // Store live data if needed
-
-  // Track time until next check
+  const { user } = useAuth();
   const [nextCheckIn, setNextCheckIn] = useState(60);
+
+  useEffect(() => {
+    if (session && !track) {
+      
+      const fetchTrack = async (id) => {
+        start();
+        const result = await getTrack(id);
+        if (result.status === 200) {
+          setTrack(result.data);
+          setMapData(getMapData(result.data));
+        } else {
+          addMessage({ type: "danger", text: "Error fetching track" });
+        }
+        stop();
+      };
+
+      fetchTrack(session.track_id);
+      console.log("User: ", user);
+    }
+  }, [session, track]);
 
   // Define the component map for GridStack
   const COMPONENT_MAP = {
@@ -982,6 +986,26 @@ export default function LiveSession() {
         </div>
       ),
     },
+    ...(user && user.permissions > 2 ? [
+      {
+        component: (
+          <button
+            className="btn btn-danger ms-2"
+            onClick={async () => {
+              const response = await deleteLiveSession();
+              if (response.status === 200) {
+                addMessage({ type: "success", text: "Live session deleted" });
+                setSession(null);
+              } else {
+                addMessage({ type: "danger", text: "Error deleting live session" });
+              }
+            }}
+          >
+            Stop Live Session
+          </button>
+        ),
+      },
+    ] : [])
   ];
 
   // Update grid options when editing changes
@@ -1041,59 +1065,62 @@ export default function LiveSession() {
 
   if (!session) {
     return (
-      <div className="empty">
-        {scheduled && new Date(scheduled) < new Date() ? (
-          <h2>Live is about to start</h2>
-        ) : (
-          <h2>No live session currently active</h2>
-        )}
-        {scheduled ? (
-          <div>
-            {new Date(scheduled) < new Date() ? (
-              <div>
-                <p>
-                  Auto-checking for live sessions | Next check in {nextCheckIn}s
-                </p>
-                <button
-                  className="btn btn-sm btn-outline-primary mt-2"
-                  style={{ position: "absolute", top: "20px", right: "20px" }}
-                  onClick={async () => {
-                    const response = await getLiveSession();
-                    setLastUpdate(new Date());
-                    if (response.data.session) {
-                      setSession(response.data.session);
+      <>
+        <div className="empty">
+          {scheduled && new Date(scheduled) < new Date() ? (
+            <h2>Live is about to start</h2>
+          ) : (
+            <h2>No live session currently active</h2>
+          )}
+          {scheduled ? (
+            <div>
+              {new Date(scheduled) < new Date() ? (
+                <div>
+                  <p>
+                    Auto-checking for live sessions | Next check in{" "}
+                    {nextCheckIn}s
+                  </p>
+                  <button
+                    className="btn btn-sm btn-outline-primary mt-2"
+                    style={{ position: "absolute", top: "20px", right: "20px" }}
+                    onClick={async () => {
+                      const response = await getLiveSession();
+                      setLastUpdate(new Date());
+                      if (response.data.session) {
+                        setSession(response.data.session);
 
-                      // Update weather data if available
-                      if (response.data.weather) {
-                        setLiveData({
-                          temperature:
-                            response.data.weather.temperature || "--",
-                          windspeed: response.data.weather.windspeed || "--",
-                          windDirection:
-                            response.data.weather.wind_direction || 0,
-                          weathercode: response.data.weather.weathercode || 0,
-                          is_day: response.data.weather.is_day ?? 1,
-                        });
+                        // Update weather data if available
+                        if (response.data.weather) {
+                          setLiveData({
+                            temperature:
+                              response.data.weather.temperature || "--",
+                            windspeed: response.data.weather.windspeed || "--",
+                            windDirection:
+                              response.data.weather.wind_direction || 0,
+                            weathercode: response.data.weather.weathercode || 0,
+                            is_day: response.data.weather.is_day ?? 1,
+                          });
+                        }
+
+                        setScheduled(null);
                       }
-
-                      setScheduled(null);
-                    }
-                  }}
-                >
-                  Check Now
-                </button>
-              </div>
-            ) : (
-              <p>
-                Next session scheduled for{" "}
-                {new Date(scheduled).toLocaleString()}
-              </p>
-            )}
-          </div>
-        ) : (
-          <p>Check back later for active sessions</p>
-        )}
-      </div>
+                    }}
+                  >
+                    Check Now
+                  </button>
+                </div>
+              ) : (
+                <p>
+                  Next session scheduled for{" "}
+                  {new Date(scheduled).toLocaleString()}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p>Check back later for active sessions</p>
+          )}
+        </div>
+      </>
     );
   }
 
