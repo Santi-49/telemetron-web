@@ -6,6 +6,7 @@ import FlashMessages from "./components/FlashMessages/FlashMessages";
 import { About, Settings, Privacy, CookiePolicy } from "./pages/core";
 import Sessions from "./pages/web/Sessions.jsx";
 import Session from "./pages/web/Session.jsx";
+import NewSession from "./pages/web/NewSession.jsx";
 import { Change_Password } from "./pages/core";
 import "./App.css";
 import Edit_Details from "./pages/core/Settings/Edit";
@@ -73,9 +74,17 @@ export default function App() {
                       }
                     />
                     <Route
+                      path="/session/new"
+                      element={
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/sessions">
+                          <NewSession />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
                       path="/sessions/:id"
                       element={
-                        <ProtectedRoute requiredAuthLevel={2} redirectTo="/">
+                        <ProtectedRoute requiredAuthLevel={2} redirectTo="/sessions">
                           <Session />
                         </ProtectedRoute>
                       }
@@ -109,7 +118,7 @@ export default function App() {
                     <Route
                       path="/settings/users"
                       element={
-                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/settings">
                           <Users />
                         </ProtectedRoute>
                       }
@@ -117,7 +126,7 @@ export default function App() {
                     <Route
                       path="/settings/users/edit/:id"
                       element={
-                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/settings/users">
                           <EditUser />
                         </ProtectedRoute>
                       }
@@ -125,7 +134,7 @@ export default function App() {
                     <Route
                       path="/settings/users/add"
                       element={
-                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/">
+                        <ProtectedRoute requiredAuthLevel={3} redirectTo="/settings/users">
                           <AddUser />
                         </ProtectedRoute>
                       }

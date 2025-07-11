@@ -5,6 +5,7 @@ import { getTracks, postTrack, deleteTrack } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
 import { useLoading } from 'components/LoadingContext';
+import { useNavigate } from "react-router-dom";
 
 
 export default function Tracks() {
@@ -20,6 +21,7 @@ export default function Tracks() {
     creation: { type: "datetime"},
     id: { type: "number" },
   };
+  const navigate = useNavigate();
 
   const fetchTracks = async () => {
     start();
@@ -54,7 +56,7 @@ export default function Tracks() {
     label: "New Track",
     className: "btn btn-primary",
     onClick: async (data) => {
-      window.location.href = "/settings/tracks/new";
+      navigate("/settings/tracks/new");
     },
   };
 
@@ -69,7 +71,7 @@ export default function Tracks() {
         rows={tracks}
         onDelete={Handle_Delete}
         onRowClick={(row) => {
-          window.location.href = `/settings/track/${row.id}`;
+          navigate(`/settings/track/${row.id}`);
         }}
         isLoading={!(tracks)}
         loading_length={10}

@@ -61,11 +61,11 @@ export default function Table({
 
   const handleDelete = useCallback(
     (row) => {
-      if (onDelete) {
-        // Add row to deleting set to temporarily hide it
+      if (onDelete && row.id !== undefined) {
+        // Add row id to deleting set to temporarily hide it
         setDeletingRows((prevDeletingRows) => {
           const newDeletingRows = new Set(prevDeletingRows);
-          newDeletingRows.add(JSON.stringify(row));
+          newDeletingRows.add(row.id);
           return newDeletingRows;
         });
 
@@ -76,7 +76,7 @@ export default function Table({
           setTimeout(() => {
             setDeletingRows((prevDeletingRows) => {
               const newDeletingRows = new Set(prevDeletingRows);
-              newDeletingRows.delete(JSON.stringify(row));
+              newDeletingRows.delete(row.id);
               return newDeletingRows;
             });
           }, 2000);
@@ -188,7 +188,7 @@ export default function Table({
             ? skeletonRows
             : displayRows.map((row, rowIndex) => {
                 // Skip rendering rows that are currently being deleted
-                if (deletingRows.has(JSON.stringify(row))) {
+                if (row.id !== undefined && deletingRows.has(row.id)) {
                   return null;
                 }
 

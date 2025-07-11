@@ -4,11 +4,13 @@ import { getSessions, deleteSession } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { useLoading } from "components/LoadingContext";
 import { add } from "date-fns";
+import { useNavigate } from "react-router-dom";
 
 export default function Sessions() {
   const [sessions, setSessions] = useState([]);
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();
+  const navigate = useNavigate();
 
   useEffect(() => {
     document.title = "Sessions";
@@ -17,7 +19,7 @@ export default function Sessions() {
       const response = await getSessions();
       setSessions(response.data.sessions || []); // Ensure sessions is an array
       stop();
-      if (response.status !== 200 ) {
+      if (response.status !== 200) {
         console.error("Failed to fetch sessions:", response);
         addMessage({
           type: "danger",
@@ -29,14 +31,7 @@ export default function Sessions() {
   }, []);
 
   let headers = ["#", "Name", "Devices", "Track", "Start Time", "End Time"];
-  let cols = [
-    "id",
-    "name",
-    "devices",
-    "track_name",
-    "start_time",
-    "end_time",
-  ];
+  let cols = ["id", "name", "devices", "track_name", "start_time", "end_time"];
   const filters = {
     id: { type: "number" },
     name: { type: "text" },
@@ -55,17 +50,26 @@ export default function Sessions() {
     } else {
       addMessage({ type: "danger", text: "Failed to delete session" });
     }
+    const responseSessions = await getSessions();
+    setSessions(responseSessions.data.sessions || []);
     stop();
   }
 
   function onRowClick(row) {
-    window.location.href = `/sessions/${row.id}`;
+    navigate(`/sessions/${row.id}`);
   }
 
   return (
     <>
       <header>
         <h1>Sessions</h1>
+        <button
+          className="btn btn-primary"
+          onClick={() => navigate("/session/new")}
+          style={{ position: "absolute", right: "30px", top: "50px" }}
+        >
+          New Session
+        </button>
       </header>
       <Table
         headers={headers}

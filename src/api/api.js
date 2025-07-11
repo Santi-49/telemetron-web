@@ -6,6 +6,7 @@ import {
     setCachedResponse, 
     clearAllCache 
 } from './cache';
+import e from 'cors';
 
 // Add a global variable to store addMessage
 let globalAddMessage = null;
@@ -329,6 +330,16 @@ export const getSessions = async () => {
 
 export const getSession = async (id) => {
     const response = await getData('/session/' + id);
+    return response;
+};
+
+export const createSession = async (data) => {
+    const response = await postData('/session', data);
+    return response;
+};
+
+export const createLiveSession = async (data) => {
+    const response = await postData('/live_session', data);
     return response;
 };
 

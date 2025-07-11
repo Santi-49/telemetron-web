@@ -1,5 +1,5 @@
 import { useEffect, useContext, useState, use } from "react";
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { postTrack } from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
@@ -9,6 +9,7 @@ import Table from "components/Table/Table.jsx";
 import { useLoading } from "components/LoadingContext";
 import PopUp from "components/PopUp/PopUp";
 import "./tracks.css";
+import { useNavigate } from "react-router-dom";
 
 export default function NewTrack({}) {
   const { addMessage } = useContext(MessageContext);
@@ -29,6 +30,7 @@ export default function NewTrack({}) {
   const [checkpointCounter, setCheckpointCounter] = useState(1);
   const { user } = useContext(AuthContext);
   const { start, stop } = useLoading();
+  const navigate = useNavigate();
 
   useEffect(() => {
     document.title = `New Track`;
@@ -687,7 +689,7 @@ export default function NewTrack({}) {
       stop();
       if (result.status === 201) {
         addMessage({ type: "success", text: "Track created successfully" });
-        window.location.href = `/settings/tracks`;
+        navigate("/settings/tracks");
       } else {
         addMessage({ type: "danger", text: "Error creating track" });
       }
