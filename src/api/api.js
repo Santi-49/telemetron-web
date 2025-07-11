@@ -353,14 +353,19 @@ export const getLiveSession = async () => {
     return response;
 };
 
-export const conectStream = (updateSession, setSession, session, onError) => {
+export const putLiveSession = async (data) => {
+    const response = await putData('/live_session', data);
+    return response;
+};
+
+export const connectStream = (updateSession, setSession, session, addMessage, setLiveData, onError) => {
     const eventSource = new EventSource(import.meta.env.VITE_API_URL + '/live_stream');
 
     eventSource.onmessage = (event) => {
         const data = JSON.parse(event.data);
         console.log('EventSource message:', data);
         if (data.event && updateSession) {
-            updateSession(data.event, data.payload, setSession, session);
+            updateSession(data.event, data.payload || {}, setSession, session, addMessage, setLiveData);
         }
     };
 

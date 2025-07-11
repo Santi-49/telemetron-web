@@ -1,7 +1,13 @@
 import Table from "components/Table/Table";
 import { useEffect, useState, useContext, useRef, use } from "react";
 import { useParams } from "react-router-dom";
-import { getLiveSession, getTrack, conectStream, deleteLiveSession } from "~/src/api/api.js";
+import {
+  getLiveSession,
+  getTrack,
+  connectStream,
+  deleteLiveSession,
+  putLiveSession,
+} from "~/src/api/api.js";
 import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import Header_Route from "components/Header_Route/Header_Route.jsx";
 import { useLoading } from "components/LoadingContext";
@@ -27,6 +33,7 @@ import { set } from "nprogress";
 import weatherCodes from "./weather_codes.json";
 import { getWeather, updateSession } from "./live.js";
 import { useAuth } from "components/Auth/AuthContext.jsx";
+import { info } from "autoprefixer";
 
 // Function to convert wind direction in degrees to cardinal directions
 const getCardinalDirection = (degrees) => {
@@ -179,7 +186,13 @@ export default function LiveSession() {
     // If there is a session and not already connected, connect to SSE
     if (session && !disconnect) {
       console.log("Connecting to live stream...");
-      const disc = conectStream(updateSession, setSession, session);
+      const disc = connectStream(
+        updateSession,
+        setSession,
+        session,
+        addMessage,
+        setLiveData
+      );
       setDisconnect(() => disc);
       // return () => {
       //   disc();
@@ -213,10 +226,10 @@ export default function LiveSession() {
   }); // Store live data if needed
   const { user } = useAuth();
   const [nextCheckIn, setNextCheckIn] = useState(60);
+  const [showAdminControls, setShowAdminControls] = useState(false);
 
   useEffect(() => {
     if (session && !track) {
-      
       const fetchTrack = async (id) => {
         start();
         const result = await getTrack(id);
@@ -425,7 +438,7 @@ export default function LiveSession() {
               id: "SessionTable",
               h: 7,
               w: ((colums - extra) * 2) / 3,
-              minW: 4,
+              minW: 2,
               minH: 2,
               content: JSON.stringify({
                 name: "Table",
@@ -436,8 +449,8 @@ export default function LiveSession() {
               id: "TrackMap",
               h: 10,
               w: (colums - extra) / 3 + extra,
-              minW: 3,
-              minH: 4,
+              minW: 2,
+              minH: 2,
               content: JSON.stringify({
                 name: "Map",
                 props: {},
@@ -463,6 +476,19 @@ export default function LiveSession() {
               content: JSON.stringify({
                 name: "SpeedDistancePlot",
                 props: {},
+              }),
+            },
+            {
+              id: "info",
+              h: 3,
+              w: 2,
+              minW: 2,
+              minH: 3,
+              content: JSON.stringify({
+                name: "LiveFeatures",
+                props: {
+                  id: "info",
+                },
               }),
             },
           ],
@@ -859,7 +885,111 @@ export default function LiveSession() {
     }
   }
 
+  // Handler for PUT requests to live_session endpoint
+  async function handleLiveSessionUpdate(payload) {
+    start();
+    try {
+      const response = await putLiveSession(payload);
+      if (response.status === 200) {
+        addMessage({ type: "success", text: "Session updated successfully" });
+      } else {
+        addMessage({ type: "danger", text: "Failed to update session" });
+      }
+    } catch (err) {
+      addMessage({ type: "danger", text: "Error updating session" });
+    }
+    stop();
+  }
+
+  // UI for admin controls (permissions >= 4)
+  const adminControls =
+    user && user.permissions >= 4 && showAdminControls
+      ? [
+          {
+            component: (
+              <div
+                className="admin-controls card p-2 mb-2"
+                style={{ minWidth: 300 }}
+              >
+                <h5>Admin Controls</h5>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const form = e.target;
+                    const n_laps = form.n_laps.value;
+                    if (n_laps)
+                      await handleLiveSessionUpdate({ n_laps: Number(n_laps) });
+                  }}
+                  className="mb-2"
+                >
+                  <label>Set # Laps: </label>
+                  <input
+                    type="number"
+                    name="n_laps"
+                    min="1"
+                    className="form-control d-inline-block w-50 mx-2"
+                  />
+                  <button type="submit" className="btn btn-sm btn-primary">
+                    Update
+                  </button>
+                </form>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const form = e.target;
+                    const message = form.message.value;
+                    const type = form.type.value;
+                    if (message && type)
+                      await handleLiveSessionUpdate({ message, type });
+                  }}
+                  className="mb-2"
+                >
+                  <label>Send Message: </label>
+                  <input
+                    type="text"
+                    name="message"
+                    placeholder="Message"
+                    className="form-control d-inline-block w-50 mx-2"
+                  />
+                  <select
+                    name="type"
+                    className="form-select d-inline-block w-25 mx-2"
+                  >
+                    <option value="info">Info</option>
+                    <option value="warning">Warning</option>
+                    <option value="danger">Danger</option>
+                  </select>
+                  <button type="submit" className="btn btn-sm btn-primary">
+                    Send
+                  </button>
+                </form>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const form = e.target;
+                    const info = form.info.value;
+                    if (info) await handleLiveSessionUpdate({ info });
+                  }}
+                >
+                  <label>Set Info: </label>
+                  <input
+                    type="text"
+                    name="info"
+                    placeholder="Info string"
+                    className="form-control d-inline-block w-50 mx-2"
+                  />
+                  <button type="submit" className="btn btn-sm btn-primary">
+                    Update
+                  </button>
+                </form>
+              </div>
+            ),
+          },
+        ]
+      : [];
+
   const headerButtons = [
+    ...adminControls,
     // Add a refresh button when no session is active but scheduled time has passed
     ...(!session && scheduled && new Date(scheduled) < new Date()
       ? [
@@ -872,19 +1002,6 @@ export default function LiveSession() {
                   setLastUpdate(new Date());
                   if (response.data.session) {
                     setSession(response.data.session);
-
-                    // Update weather data if available
-                    if (response.data.weather) {
-                      setLiveData({
-                        temperature: response.data.weather.temperature || "--",
-                        windspeed: response.data.weather.windspeed || "--",
-                        windDirection:
-                          response.data.weather.wind_direction || 0,
-                        weathercode: response.data.weather.weathercode || 0,
-                        is_day: response.data.weather.is_day ?? 1,
-                      });
-                    }
-
                     setScheduled(null);
                   }
                 }}
@@ -999,26 +1116,50 @@ export default function LiveSession() {
         </div>
       ),
     },
-    ...(user && user.permissions > 2 ? [
-      {
-        component: (
-          <button
-            className="btn btn-danger ms-2"
-            onClick={async () => {
-              const response = await deleteLiveSession();
-              if (response.status === 200) {
-                addMessage({ type: "success", text: "Live session deleted" });
-                setSession(null);
-              } else {
-                addMessage({ type: "danger", text: "Error deleting live session" });
-              }
-            }}
-          >
-            Stop Live Session
-          </button>
-        ),
-      },
-    ] : [])
+    ...(user && user.permissions > 2
+      ? [
+          {
+            component: (
+              <button
+                className="btn btn-danger ms-2"
+                onClick={async () => {
+                  const response = await deleteLiveSession();
+                  if (response.status === 200) {
+                    addMessage({
+                      type: "success",
+                      text: "Live session deleted",
+                    });
+                    setSession(null);
+                  } else {
+                    addMessage({
+                      type: "danger",
+                      text: "Error deleting live session",
+                    });
+                  }
+                }}
+              >
+                Stop Live Session
+              </button>
+            ),
+          },
+        ]
+      : []),
+      ...(user && user.permissions > 3
+      ? [
+          {
+            component: (
+              <button
+                className="btn btn-secondary ms-2"
+                onClick={async () => {
+                  setShowAdminControls((prev) => !prev);
+                }}
+              >
+                S/H Controls
+              </button>
+            ),
+          },
+        ]
+      : []),
   ];
 
   // Update grid options when editing changes
@@ -1224,6 +1365,14 @@ export default function LiveSession() {
                 </span>
               ),
               title: "# Laps",
+            },
+            info: {
+              component: (
+                <span style={{ fontSize: "1.5rem" }}>
+                  {liveData.info || "No info available"}
+                </span>
+              ),
+              title: "Info",
             },
           },
         }}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { add } from 'date-fns';
 
 
 
@@ -33,7 +34,7 @@ export const getWeather = (lat, lon, setLiveData) => {
         });
 }
 
-export const updateSession = (event, payload, setSession, session) => {
+export const updateSession = (event, payload, setSession, session, addMessage, setLiveData) => {
     if (event === "active_device") {
         setSession(prevSession => ({
             ...prevSession,
@@ -93,24 +94,18 @@ export const updateSession = (event, payload, setSession, session) => {
             ...prevSession,
             weather: payload
         }));
-    } else if (event === "device_status") {
-        setSession(prevSession => ({
-            ...prevSession,
-            devices: {
-                ...prevSession.devices,
-                [payload.deviceId]: payload.status
-            }
+    } else if (event === "message") {
+        addMessage(payload);
+    } else if (event === "info") {
+        setLiveData(prevLiveData => ({
+            ...prevLiveData,
+            info: payload
         }));
-    } else if (event === "session_end") {
-        setSession(prevSession => ({
-            ...prevSession,
-            ended: true
-        }));
-    } else if (event === "session_start") {
-        setSession(prevSession => ({
-            ...prevSession,
-            started: true
-        }));
+    } else if (event === "session_stop") {
+        addMessage({
+            type: "info",
+            message: "Session has ended",
+        });
     } else {
         console.warn("Unhandled event type:", event, "With payload:", payload);
     }
