@@ -261,8 +261,8 @@ const SpeedDistancePlot = memo(
         axisY: {
           ...prev.axisY,
           minimum: 0,
-          maximum: Math.max(maxSpeed * 1.25, 50), // Dynamic maximum with 10% buffer, at least 200
-          interval: Math.ceil(maxSpeed / 5), // Dynamic interval based on max speed
+          maximum: 60, // Dynamic maximum with 10% buffer, at least 200
+          interval: 10, // Dynamic interval based on max speed
         },
         axisX: {
           ...prev.axisX,
