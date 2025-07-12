@@ -422,6 +422,19 @@ export default function LiveSession() {
               }),
             },
             {
+              id: "speed",
+              h: 3,
+              w: 2,
+              minW: 2,
+              minH: 3,
+              content: JSON.stringify({
+                name: "LiveFeatures",
+                props: {
+                  id: "speed",
+                },
+              }),
+            },
+            {
               id: "n_laps",
               h: 3,
               w: 2,
@@ -683,8 +696,10 @@ export default function LiveSession() {
             session.activePosition.longitude,
           ],
           name: session.activeDevice.name,
+          speed: session.activePosition.speed,
         };
         setActivePosition([waypoint]);
+        console.log("Active position set:", waypoint);
       }
     }
   }, [selectedLaps, session]);
@@ -1144,7 +1159,7 @@ export default function LiveSession() {
           },
         ]
       : []),
-      ...(user && user.permissions > 3
+    ...(user && user.permissions > 3
       ? [
           {
             component: (
@@ -1373,6 +1388,17 @@ export default function LiveSession() {
                 </span>
               ),
               title: "Info",
+            },
+            speed: {
+              component: (
+                <span style={{ fontSize: "1.5rem" }}>
+                  {activePosition && activePosition[0]?.speed !== undefined
+                    ? Number(activePosition[0].speed).toFixed(2)
+                    : "No data"}{" "}
+                  km/h
+                </span>
+              ),
+              title: "Speed",
             },
           },
         }}
