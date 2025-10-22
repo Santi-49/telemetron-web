@@ -3,12 +3,20 @@ import React from "react";
 import "./Header_Route.css";
 import ButtonGroup from "../ButtonGroup/ButtonGroup";
 
+/**
+ * A header component that displays a breadcrumb-style navigation path and an optional group of buttons.
+ *
+ * @param {object} props - The component props.
+ * @param {string[]} props.path - An array of strings representing the names of the pages in the breadcrumb trail.
+ * @param {string[]} props.dest - An array of strings representing the destination routes for each part of the breadcrumb trail. The order should correspond to the `path` array.
+ * @param {object[]} [props.buttons] - An optional array of button configuration objects to be rendered on the right side of the header, passed to the `ButtonGroup` component.
+ * @param {boolean} [props.fixed=false] - If true, the header will have a fixed position at the top of the page.
+ * @returns {React.ReactElement} The Header_Route component.
+ */
 export default function Header_Route({
   path,
   dest,
-  buttonName,
   buttons,
-  OnClick,
   fixed = false,
 }) {
   return (

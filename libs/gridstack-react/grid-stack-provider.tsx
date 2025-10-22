@@ -3,6 +3,17 @@ import React from "react";
 import { type PropsWithChildren, useCallback, useState } from "react";
 import { GridStackContext } from "./grid-stack-context";
 
+/**
+ * A React context provider that initializes and manages a GridStack instance.
+ * It makes the GridStack API available to all descendant components through the
+ * `useGridStackContext` hook. This provider should wrap the part of your application
+ * where you intend to use the GridStack layout.
+ *
+ * @param {object} props - The component props.
+ * @param {React.ReactNode} props.children - The child components that will have access to the context.
+ * @param {GridStackOptions} props.initialOptions - The configuration options used to initialize the GridStack instance.
+ * @returns {React.ReactElement} The `GridStackProvider` component.
+ */
 export function GridStackProvider({
   children,
   initialOptions,

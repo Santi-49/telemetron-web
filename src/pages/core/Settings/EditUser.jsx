@@ -7,6 +7,16 @@ import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { getUser, editUser } from "~/src/api/api.js";
 import { useLoading } from 'components/LoadingContext';
 
+/**
+ * A page component for administrators to edit another user's details.
+ * It fetches the target user's data based on the ID from the URL. The form allows
+ * modification of username, email, permissions, and password.
+ * It includes security checks to prevent users from editing themselves or others
+ * with equal or higher permission levels. The available permissions in the dropdown
+ * are also limited by the logged-in administrator's own permissions.
+ *
+ * @returns {React.ReactElement} The Edit User page component.
+ */
 export default function Edit_User() {
   const { id } = useParams();
   const navigate = useNavigate();

@@ -5,6 +5,19 @@ import "./filters.css";
 // Set default timezone globally
 moment.tz.setDefault("Europe/Madrid");
 
+/**
+ * Renders the specific input control for a filter popup based on the filter type.
+ * This component is designed to be used within the `Filter` component's popup.
+ * It uses `useImperativeHandle` to expose a `getSelectedValue` method to its parent
+ * via a ref passed as a prop, allowing the parent to retrieve the current value of the filter input.
+ *
+ * @param {object} props - The component props.
+ * @param {object} props.filters - The configuration object for all available filters.
+ * @param {object} props.showFilter - The state indicating which column's filter is currently being shown.
+ * @param {Array<object>} props.data - The table data, used to populate options for select filters.
+ * @param {React.RefObject} props.ref - A ref passed from the parent component (`Filter`) to get access to `getSelectedValue`.
+ * @returns {React.ReactElement|null} The appropriate form input element for the filter, or null if no filter is active.
+ */
 export default function FormBody({ filters, showFilter, data, ref }) {
   const [selected, setSelected] = useState(null);
   const [mselected, setMSelected] = useState(

@@ -19,6 +19,14 @@ import UsageFilters from "./UsageFilters";
 import moment from "moment-timezone";
 import { useLoading } from 'components/LoadingContext';
 
+/**
+ * Renders a customizable dashboard for visualizing application usage statistics.
+ * This component fetches usage logs, processes them, and displays them in various
+ * formats within a GridStack layout. Users can switch between viewing data grouped
+ * by actions or by users, apply filters, and customize the dashboard layout.
+ *
+ * @returns {React.ReactElement} The Usage Dashboard page component.
+ */
 export default function Usage() {
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();

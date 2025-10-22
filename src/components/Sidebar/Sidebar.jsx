@@ -4,7 +4,15 @@ import "./Sidebar.css";
 import ProtectedComponent from "../Auth/ProtectedComponent.jsx";
 import { useAuth } from "../Auth/AuthContext.jsx";
 
-export default function Sidebar({ toggleTheme }) {
+/**
+ * A collapsible sidebar component for application navigation.
+ * It displays navigation links, highlights the active page based on the current route,
+ * and conditionally renders links based on user authentication status using `ProtectedComponent`.
+ * It also provides a logout function for authenticated users and a login link for guests.
+ *
+ * @returns {React.ReactElement} The Sidebar component.
+ */
+export default function Sidebar() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedOption, setSelectedOption] = useState("home");
   const location = useLocation();

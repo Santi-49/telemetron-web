@@ -35,7 +35,11 @@ import { getWeather, updateSession } from "./live.js";
 import { useAuth } from "components/Auth/AuthContext.jsx";
 import { info } from "autoprefixer";
 
-// Function to convert wind direction in degrees to cardinal directions
+/**
+ * Converts a wind direction from degrees to a cardinal direction (e.g., N, NE, SW).
+ * @param {number} degrees - The wind direction in degrees (0-360).
+ * @returns {string} The corresponding 2-letter cardinal direction, or an empty string if the input is invalid.
+ */
 const getCardinalDirection = (degrees) => {
   if (degrees === undefined || degrees === null) return "";
 
@@ -49,7 +53,14 @@ const getCardinalDirection = (degrees) => {
   return directions[index];
 };
 
-// Function to get weather icon and description based on code and day/night status
+/**
+ * Retrieves the weather icon image path and a textual description for a given WMO weather code.
+ * It accounts for whether it is day or night to provide the correct icon.
+ *
+ * @param {number} weathercode - The WMO weather code.
+ * @param {boolean} isDay - A boolean indicating if it is currently daytime.
+ * @returns {{image: string, description: string}|undefined} An object containing the image URL and description, or undefined if no match is found.
+ */
 function getWeatherInfo(weathercode, isDay) {
   if (weathercode === undefined || weathercode === null) {
     return {
@@ -92,7 +103,11 @@ function getWeatherInfo(weathercode, isDay) {
   return;
 }
 
-// Helper function to convert time string to seconds
+/**
+ * Converts a time string in various formats (H:MM:SS.ms, MM:SS.ms, or SS.ms) into a total number of seconds.
+ * @param {string} timeString - The time string to convert.
+ * @returns {number} The total time in seconds.
+ */
 const timeStringToSeconds = (timeString) => {
   if (!timeString) return 0;
 
@@ -116,7 +131,16 @@ const timeStringToSeconds = (timeString) => {
   return parseFloat(timeString) || 0;
 };
 
-// Helper to get best sector/lap times
+/**
+ * Calculates the best overall and personal best times for laps and sectors from a session object.
+ *
+ * @param {object} session - The session object containing laps and sector information.
+ * @returns {{sector: {overall: object, personal: object}, lap: {overall: number|null, personal: object}}} An object containing the best times.
+ *          - `sector.overall`: An object mapping sector names to the fastest time for that sector across all devices.
+ *          - `sector.personal`: An object mapping device IDs to their personal best times for each sector.
+ *          - `lap.overall`: The single fastest complete lap time across all devices.
+ *          - `lap.personal`: An object mapping device IDs to their personal best complete lap time.
+ */
 function getBestTimes(session) {
   if (!session || !session.laps) return { sector: {}, lap: {} };
   const sectorBest = {}; // overall best per sector
@@ -176,6 +200,19 @@ function getBestTimes(session) {
   };
 }
 
+/**
+ * The main dashboard page for viewing a live telemetry session.
+ * This component establishes a connection to a real-time data stream and dynamically
+ * updates the UI with live data. It features a customizable GridStack layout that
+ * includes a table of laps, various plots (lap time, speed vs. distance), an
+ * interactive map, and live feature widgets (e.g., weather, speed).
+ *
+ * The component handles different states, such as waiting for a scheduled session to start,
+ * displaying live data, and providing administrative controls for managing the session.
+ * It also calculates and highlights best lap and sector times in real-time.
+ *
+ * @returns {React.ReactElement} The LiveSession dashboard component.
+ */
 export default function LiveSession() {
   const [session, setSession] = useState(null);
   const { addMessage } = useContext(MessageContext);

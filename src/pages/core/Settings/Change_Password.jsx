@@ -6,6 +6,13 @@ import { useContext } from "react";
 import { changePassword } from "~/src/api/api.js";
 import { useLoading } from 'components/LoadingContext';
 
+/**
+ * A page component that provides a form for the currently logged-in user to change their password.
+ * It validates that the new password and confirmation match and calls the `changePassword` API.
+ * User feedback is provided via flash messages.
+ *
+ * @returns {React.ReactElement} The Change Password page component.
+ */
 export default function Change_Password() {
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();

@@ -4,7 +4,12 @@ import { ThemeContext } from "components/ThemeContext";
 import PropTypes from "prop-types";
 import "./SpeedDistancePlot.css";
 
-// Smoothing function using moving average
+/**
+ * Smooths a set of data points using a moving average algorithm.
+ * @param {Array<object>} dataPoints - The array of data points to smooth. Each point must have a `y` value.
+ * @param {number} [windowSize=5] - The size of the moving average window.
+ * @returns {Array<object>} A new array containing the smoothed data points.
+ */
 const smoothData = (dataPoints, windowSize = 5) => {
   if (!dataPoints || dataPoints.length <= windowSize) {
     return dataPoints;
@@ -37,7 +42,20 @@ const smoothData = (dataPoints, windowSize = 5) => {
   return smoothed;
 };
 
-// Use memo to prevent unnecessary re-renders
+/**
+ * A memoized React component that renders a line chart to visualize speed versus distance for various laps.
+ * It uses CanvasJS for charting, is theme-aware, and can apply a moving average smoothing to the data.
+ * Each lap for each device is rendered as a separate series on the chart.
+ *
+ * @param {object} props - The component props.
+ * @param {object} props.data - The data object for the plot.
+ * @param {object} props.data.devices - An object mapping device IDs to device names.
+ * @param {Array<object>} props.data.laps - An array of lap objects, each containing `positions` data.
+ * @param {string} [props.title="Speed vs Distance Analysis"] - The title of the chart.
+ * @param {boolean} [props.smoothing=true] - Whether to apply smoothing to the speed data.
+ * @param {number} [props.windowSize=5] - The window size for the moving average smoothing algorithm.
+ * @returns {React.ReactElement} The SpeedDistancePlot component.
+ */
 const SpeedDistancePlot = memo(
   ({
     data,

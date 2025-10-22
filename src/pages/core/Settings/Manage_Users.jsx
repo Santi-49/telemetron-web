@@ -7,6 +7,15 @@ import { useNavigate } from "react-router-dom";
 import { AuthContext } from "components/Auth/AuthContext.jsx";
 import { useLoading } from 'components/LoadingContext';
 
+/**
+ * A page for managing users.
+ * It displays a list of all users in a filterable table. Administrators can
+ * click on a user to navigate to the edit page or click the "Add User" button
+ * to navigate to the user creation page. It prevents users from navigating
+ * to edit their own profile from this page.
+ *
+ * @returns {React.ReactElement} The Manage Users page component.
+ */
 export default function Users() {
   const { addMessage } = useContext(MessageContext);
   const navigate = useNavigate();

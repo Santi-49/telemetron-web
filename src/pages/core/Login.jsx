@@ -12,6 +12,17 @@ import { useLoading } from 'components/LoadingContext';
 
 const siteKey = import.meta.env.VITE_SITE_KEY;
 
+/**
+ * The Login page component.
+ * It handles user authentication, including form submission, API interaction,
+ * and conditional reCAPTCHA verification. It also manages user session state,
+ * theme changes upon successful login, and interacts with cookie consent
+ * for security features.
+ *
+ * @param {object} props - The component props.
+ * @param {(theme: string) => void} props.changeTheme - Function to change the application's theme.
+ * @returns {React.ReactElement} The Login page component.
+ */
 export default function Login({ changeTheme }) {
   const { messages, setMessages, addMessage } = useContext(MessageContext);
   const recaptcha = useRef();

@@ -7,7 +7,14 @@ import { AuthContext } from "components/Auth/AuthContext.jsx";
 import { useLoading } from 'components/LoadingContext';
 import { useNavigate } from "react-router-dom";
 
-
+/**
+ * A page component for managing tracks.
+ * It fetches and displays a list of all available tracks in a filterable table.
+ * Users can click on a track to view its details or, if they have sufficient
+ * permissions, delete a track or navigate to the page for creating a new track.
+ *
+ * @returns {React.ReactElement} The Tracks management page component.
+ */
 export default function Tracks() {
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();

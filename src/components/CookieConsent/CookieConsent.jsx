@@ -3,7 +3,25 @@ import "./CookieConsent.css";
 import ButtonGroup from "../ButtonGroup/ButtonGroup";
 import { MessageContext } from "../FlashMessages/MessageContext.jsx";
 
-// Create a context for cookie consent
+/**
+ * @typedef {object} CookiePreferences
+ * @property {boolean} necessary - Always true.
+ * @property {boolean} functional - For enhanced functionality like reCAPTCHA.
+ * @property {boolean} analytics - For analytics purposes.
+ * @property {boolean} marketing - For marketing and advertising.
+ */
+
+/**
+ * @typedef {object} CookieConsentContextType
+ * @property {boolean} cookiesAccepted - Whether the user has accepted any non-essential cookies.
+ * @property {() => void} toggleCookieConsent - Function to manually show/hide the consent banner.
+ * @property {() => CookiePreferences} getCookiePreferences - Function to retrieve the user's saved cookie preferences.
+ */
+
+/**
+ * React context for managing and sharing cookie consent state.
+ * @type {React.Context<CookieConsentContextType>}
+ */
 export const CookieConsentContext = createContext({
   cookiesAccepted: false,
   toggleCookieConsent: () => {},
@@ -11,7 +29,12 @@ export const CookieConsentContext = createContext({
 });
 
 /**
- * Provider component that makes cookie consent functionality available throughout the app
+ * Provider component that manages the state for cookie consent.
+ * It displays a banner if consent has not been given and makes consent data
+ * available to its children via the `CookieConsentContext`.
+ * @param {object} props - The component props.
+ * @param {React.ReactNode} props.children - The child components to be wrapped by the provider.
+ * @returns {React.ReactElement} The CookieConsentProvider component.
  */
 export const CookieConsentProvider = ({ children }) => {
   const [showBanner, setShowBanner] = useState(() => {
@@ -107,12 +130,20 @@ export const CookieConsentProvider = ({ children }) => {
 };
 
 /**
- * Hook to use cookie consent functionality
+ * Custom hook to access the cookie consent context.
+ * @returns {CookieConsentContextType} The cookie consent context value.
  */
 export const useCookieConsent = () => useContext(CookieConsentContext);
 
 /**
- * The actual Cookie consent banner component that complies with GDPR requirements
+ * A banner component for gathering user cookie consent.
+ * It provides options to accept all, reject all, or customize cookie preferences.
+ * It also handles cases where certain cookies are required for functionality (e.g., reCAPTCHA).
+ *
+ * @param {object} props - The component props.
+ * @param {(accepted: boolean, prefs: CookiePreferences) => void} props.onCookieDecision - Callback executed when the user makes a choice.
+ * @param {boolean} [props.requiredForFunctionality=false] - Flag indicating if functional cookies are required for a feature on the page.
+ * @returns {React.ReactElement} The CookieConsentBanner component.
  */
 const CookieConsentBanner = ({
   onCookieDecision,
@@ -378,7 +409,15 @@ const CookieConsentBanner = ({
   );
 };
 
-// Export the default CookieConsent component for backward compatibility
+/**
+ * A wrapper component for the `CookieConsentBanner`.
+ * This is maintained for backward compatibility.
+ *
+ * @param {object} props - The component props.
+ * @param {(accepted: boolean, prefs: CookiePreferences) => void} props.onCookieDecision - Callback executed when the user makes a choice.
+ * @param {boolean} [props.requiredForFunctionality=false] - Flag indicating if functional cookies are required for a feature on the page.
+ * @returns {React.ReactElement} The CookieConsentBanner component.
+ */
 const CookieConsent = ({
   onCookieDecision,
   requiredForFunctionality = false,

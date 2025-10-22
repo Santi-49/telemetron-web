@@ -6,6 +6,14 @@ import { useLoading } from "components/LoadingContext";
 import { add } from "date-fns";
 import { useNavigate } from "react-router-dom";
 
+/**
+ * A page component that displays a list of all recorded telemetry sessions.
+ * It fetches the sessions from the API and renders them in a filterable and sortable table.
+ * Users can click on a session to view its detailed analysis, delete a session,
+ * or navigate to the page for creating a new session.
+ *
+ * @returns {React.ReactElement} The Sessions list page component.
+ */
 export default function Sessions() {
   const [sessions, setSessions] = useState([]);
   const { addMessage } = useContext(MessageContext);

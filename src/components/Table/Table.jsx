@@ -10,6 +10,24 @@ import PopUp from "../PopUp/PopUp";
 import Filter from "./Filters";
 import { MessageContext } from "../FlashMessages/MessageContext.jsx";
 
+/**
+ * A highly reusable and feature-rich table component.
+ * It supports sorting, filtering, custom cell rendering, row clicking, deletion,
+ * and a loading state with skeleton placeholders.
+ *
+ * @param {object} props - The component props.
+ * @param {string[]} props.headers - An array of strings for the table column headers.
+ * @param {string[]} props.cols - An array of strings representing the keys to access data in the row objects. The order must match the `headers` array.
+ * @param {Array<object>} props.rows - An array of data objects to be displayed in the table rows.
+ * @param {(row: object) => void} [props.onRowClick] - An optional callback function to be executed when a row is clicked.
+ * @param {(row: object) => void|Promise<void>} [props.onDelete] - An optional callback function for deleting a row. If provided, a "Delete" button column is added to the table.
+ * @param {boolean} [props.isLoading] - A boolean flag to indicate if data is loading. When true, skeleton rows are displayed.
+ * @param {number} [props.loading_length=5] - The number of skeleton rows to display during the loading state.
+ * @param {object} [props.filter_types] - An object defining the available filter configurations for columns.
+ * @param {object.<string, (row: object) => React.ReactNode>} [props.columnRenderers] - An object mapping column keys to custom render functions for that column's cells.
+ * @param {(row: object) => string} [props.getRowClassName] - An optional function that returns a custom CSS class name for a given row.
+ * @returns {React.ReactElement} The Table component.
+ */
 export default function Table({
   headers,
   cols,

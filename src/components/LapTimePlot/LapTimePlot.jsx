@@ -4,7 +4,19 @@ import { ThemeContext } from "components/ThemeContext";
 import PropTypes from "prop-types";
 import "./LapTimePlot.css";
 
-// Use memo to prevent unnecessary re-renders
+/**
+ * A memoized React component that renders a line chart to visualize lap times.
+ * It uses CanvasJS for charting and is theme-aware. The component groups lap data by device
+ * and plots each device's lap times as a separate series on the chart.
+ * It displays a message if no data is available.
+ *
+ * @param {object} props - The component props.
+ * @param {object} props.data - The data object for the plot.
+ * @param {object} props.data.devices - An object mapping device IDs to device names.
+ * @param {Array<object>} props.data.laps - An array of lap objects, each containing details like `device_id`, `time_delta`, and `end_time`.
+ * @param {string} [props.title="Lap Time Analysis"] - The title of the chart.
+ * @returns {React.ReactElement} The LapTimePlot component.
+ */
 const LapTimePlot = memo(({ data, title = "Lap Time Analysis" }) => {
   const chartRef = useRef(null);
   const { theme } = useContext(ThemeContext);

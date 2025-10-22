@@ -1,6 +1,12 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
+/**
+ * A static page component that provides information about the Telemetron application.
+ * It includes a description of the platform's features, its purpose, and links to the privacy and cookie policies.
+ *
+ * @returns {React.ReactElement} The About page component.
+ */
 export default function About() {
   useEffect(() => {
     document.title = "About";

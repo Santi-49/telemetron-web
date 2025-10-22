@@ -3,6 +3,15 @@ import { useEffect } from "react";
 import ProtectedComponent from "components/Auth/ProtectedComponent.jsx";
 
 
+/**
+ * Renders the main settings page, which provides navigation to various account and application management sections.
+ * It uses `ProtectedComponent` to conditionally display administrative options like "Manage Users" or "See Logs"
+ * based on the user's authentication level.
+ *
+ * @param {object} props - The component props.
+ * @param {() => void} props.toggleTheme - A function passed down to a child component to toggle the application's theme.
+ * @returns {React.ReactElement} The Settings page component.
+ */
 export default function Settings({ toggleTheme }) {
   useEffect(() => {
     document.title = "Settings";

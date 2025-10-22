@@ -7,6 +7,15 @@ import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { editDetails } from "~/src/api/api.js";
 import { useLoading } from 'components/LoadingContext';
 
+/**
+ * A page component that allows the currently authenticated user to edit their own details,
+ * such as username and email.
+ * The form is pre-filled with the user's current information as placeholders.
+ * On submission, it calls the `editDetails` API and provides user feedback via flash messages.
+ * The user's permission level is displayed but is disabled.
+ *
+ * @returns {React.ReactElement} The Edit Details page component.
+ */
 export default function Edit_Details() {
   const { user, UpdateUser } = useContext(AuthContext);
   const { addMessage } = useContext(MessageContext);

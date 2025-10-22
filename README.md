@@ -1,174 +1,174 @@
-# My React App (V1.1)
+# Telemetron Web (V1.1)
 
-A comprehensive React application with authentication, user management, analytics dashboard, and theming capabilities.
+![Telemetron](./public/ima/icon-light.png)
 
-> **Note**: This is V1.1 of this project and is designed to work specifically with V1.1 of the Flask backend API available at [https://github.com/Santi-49/my-flask-api/releases/tag/V1.1](https://github.com/Santi-49/my-flask-api/releases/tag/V1.1)
+Telemetron is a comprehensive, real-time telemetry tracking and analysis platform built with React. This web application is designed for motorsport teams, cyclists, runners, and other sports enthusiasts to analyze performance data both during live sessions and post-event.
+
+> **Note**: This is V1.1 of the project and is designed to work specifically with V1.1 of the Flask backend API, available at:
+> [https://github.com/Santi-49/my-flask-api/releases/tag/V1.1](https://github.com/Santi-49/my-flask-api/releases/tag/V1.1)
+
+## Table of Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Prerequisites](#prerequisites)
+- [Installation & Setup](#installation--setup)
+- [Available Scripts](#available-scripts)
+- [Project Structure](#project-structure)
+- [Authentication Levels](#authentication-levels)
+- [API Integration](#api-integration)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Features
 
 ### Core Functionality
+- **Secure Authentication**: JWT-based authentication system with login/logout capabilities.
+- **Role-Based Access Control**: Differentiated user permissions for features like user management, log viewing, and administrative actions.
+- **Light & Dark Theming**: Easily switch between light and dark modes for user comfort.
+- **Responsive Design**: Built with Bootstrap to ensure a seamless experience across devices.
+- **GDPR Compliant**: Includes a cookie consent banner and detailed privacy/cookie policies.
+- **reCAPTCHA Integration**: Protects against automated abuse with Google reCAPTCHA.
 
-- **Authentication System**: Secure login with JWT token-based authentication
-- **User Management**: Add, edit and manage user accounts with different permission levels
-- **Theme Switching**: Toggle between light and dark themes
-- **Responsive Design**: Built with Bootstrap for responsive layouts
+### Session & Data Analysis
+- **Live Session Streaming**: Real-time data tracking with automatic lap detection and timing.
+- **Post-Session Analysis**: In-depth review of completed sessions with comprehensive data visualization.
+- **Interactive Maps**: Custom Leaflet maps with start/finish lines, sector points, and route markers.
+- **Custom Route Creation**: Upload GPX files to define tracks with custom checkpoints and sectors.
+- **Data Export**: Download track data in GPX and JSON formats.
 
-### Key Components
-
-- **Dashboard**: Home page with overview of system status
-- **User Management**: Admin panel for managing users with different permission levels
-- **Usage Analytics**: Interactive charts and statistics for monitoring system usage
-- **Settings Panel**: Various application settings including theme preferences
-- **Database View**: Data visualization for database content
-- **Logs Viewer**: System logs with filtering capabilities
-
-### Advanced Features
-
-- **GridStack Integration**: Dynamic, draggable dashboard widgets
-- **Interactive Charts**: Data visualization through Canvas.js
-- **GDPR Compliance**: Cookie consent management system
-- **reCAPTCHA Integration**: Protection against unauthorized access
-- **Permission-based Access Control**: Different views based on user roles
+### Data Visualization & Dashboard
+- **Customizable Dashboard**: A dynamic dashboard powered by GridStack, featuring draggable and resizable widgets.
+- **Interactive Plots**: Analyze performance with detailed charts for lap times and speed vs. distance, built with Canvas.js.
+- **Live Weather & Telemetry**: Widgets for displaying live weather, speed, temperature, and other telemetry data.
+- **Filterable Data Tables**: Robust tables for viewing logs, users, sessions, and tracks with powerful filtering options.
 
 ## Tech Stack
 
-- **Frontend Framework**: React 19
-- **Build Tool**: Vite 6
-- **Routing**: React Router DOM 7
-- **Styling**: Bootstrap 5 with custom CSS
-- **Charts/Visualization**: Canvas.js
-- **HTTP Client**: Axios
-- **Date/Time Handling**: Moment.js, date-fns
-- **Grid Layout**: GridStack
-- **Form Validation**: React Google reCAPTCHA
-- **Development Tools**: ESLint, Tailwind CSS
+- **Framework**: [React 19](https://react.dev/)
+- **Build Tool**: [Vite](https://vitejs.dev/)
+- **Routing**: [React Router DOM](https://reactrouter.com/)
+- **Styling**: [Bootstrap](https://getbootstrap.com/) & Custom CSS
+- **Charts**: [Canvas.js](https://canvasjs.com/)
+- **HTTP Client**: [Axios](https://axios-http.com/)
+- **Grid Layout**: [GridStack.js](https://gridstackjs.com/)
+- **Mapping**: [Leaflet](https://leafletjs.com/) & [React-Leaflet](https://react-leaflet.js.org/)
+- **Date/Time**: [date-fns](https://date-fns.org/) & [Moment.js](https://momentjs.com/)
+- **Linting**: [ESLint](https://eslint.org/)
 
-## Environment Variables
+## Prerequisites
 
-The application requires the following environment variables to be set in a `.env` file:
+Before you begin, ensure you have the following installed:
+- [Node.js](https://nodejs.org/en/) (v18 or higher recommended)
+- [npm](https://www.npmjs.com/) (usually comes with Node.js)
 
-```bash
-VITE_API_URL=http://your-backend-api-url
-VITE_SITE_KEY=recaptcha_site_key  # Required for reCAPTCHA component
-```
+## Installation & Setup
 
-## Installation
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/Santi-49/Telemetron-Web.git
+    cd Telemetron-Web
+    ```
 
-1. Clone the repository:
+2.  **Install dependencies:**
+    ```bash
+    npm install
+    ```
 
-   ```bash
-   git clone [repository-url]
-   cd my-react-app
-   ```
+3.  **Set up environment variables:**
+    Create a `.env` file in the root of the project by copying the example file:
+    ```bash
+    cp .env.example .env
+    ```
+    Update the `.env` file with your specific configuration:
+    ```
+    VITE_API_URL=http://your-backend-api-url
+    VITE_SITE_KEY=your_recaptcha_site_key
+    ```
 
-2. Install dependencies:
+## Available Scripts
 
-   ```bash
-   npm install
-   ```
+In the project directory, you can run:
 
-3. Create a `.env` file in the root directory with required environment variables
+- `npm run dev`
+  - Runs the app in development mode. Open [http://localhost:5173](http://localhost:5173) to view it in the browser. The page will reload if you make edits.
 
-## Development
+- `npm run build`
+  - Builds the app for production to the `dist` folder. It correctly bundles React in production mode and optimizes the build for the best performance.
 
-To run the application in development mode:
+- `npm run lint`
+  - Runs the ESLint checker to find and fix problems in your JavaScript code.
 
-```bash
-npm run dev
-```
-
-This will start the development server, typically at `http://localhost:5173` with hot module replacement enabled.
-
-## Building for Production
-
-To build the application for production:
-
-```bash
-npm run build
-```
-
-This creates optimized production files in the `dist` directory.
-
-## Preview Production Build
-
-To preview the production build locally:
-
-```bash
-npm run preview
-```
-
-## Linting
-
-To run ESLint checks:
-
-```bash
-npm run lint
-```
+- `npm run preview`
+  - Serves the production build locally to preview it before deployment.
 
 ## Project Structure
 
-```bash
-my-react-app/
+```
+Telemetron-Web/
 │
-├── public/                # Static assets
-│   ├── ima/              # SVG icons and images
-│   └── fonts/            # Ubuntu font family
-│
+├── public/                # Static assets (icons, fonts, images)
 ├── src/
-│   ├── api/              # API communication layer
-│   ├── components/       # Reusable components
-│   │   ├── Auth/         # Authentication components
-│   │   ├── Chart/        # Chart visualization components
-│   │   ├── CookieConsent/# GDPR cookie consent implementation
-│   │   ├── FlashMessages/# Notification system
-│   │   ├── Form/         # Form components
-│   │   ├── GridStack/    # Dashboard grid layout system
-│   │   ├── Sidebar/      # Navigation sidebar
-│   │   └── Table/        # Data table components
+│   ├── api/               # API communication (axios setup, caching)
+│   ├── components/        # Reusable React components
+│   │   ├── Auth/          # Auth context, protected routes
+│   │   ├── Chart/         # Charting components
+│   │   ├── CookieConsent/ # GDPR cookie banner and context
+│   │   ├── FlashMessages/ # User notification system
+│   │   ├── GridStack/     # Dashboard grid layout system
+│   │   ├── Map/           # Leaflet map components
+│   │   ├── Sidebar/       # Main navigation sidebar
+│   │   └── Table/         # Data table and filtering components
 │   │
-│   ├── pages/            # Application pages
-│   │   └── core/         # Main application pages
-│   │       ├── Settings/ # Settings-related pages
-│   │       └── Usage/    # Usage analytics pages
+│   ├── pages/             # Application pages/routes
+│   │   ├── core/          # Core pages (Login, Settings, About)
+│   │   └── web/           # Main app pages (Sessions, Live View)
 │   │
-│   ├── App.jsx           # Main application component
-│   ├── App.css           # Global styles
-│   └── main.jsx          # Application entry point
+│   ├── App.jsx            # Main application component with routing
+│   └── main.jsx           # Application entry point
 │
-├── libs/                 # Custom libraries
-│   └── gridstack-react/  # GridStack React integration
+├── libs/                  # Third-party libraries included as source
+│   └── gridstack-react/   # GridStack React integration
 │
-├── .env                  # Environment variables (create this file)
-├── index.html            # HTML entry point
-├── vite.config.js        # Vite configuration
-├── tailwind.config.js    # Tailwind CSS configuration
-└── eslint.config.js      # ESLint configuration
+├── .env.example           # Example environment variables
+├── index.html             # Main HTML file
+├── package.json           # Project dependencies and scripts
+└── README.md              # This file
 ```
 
 ## Authentication Levels
 
-The application uses a permission-based system:
+The application uses a permission-based system to control access to different features:
 
-- **Level 0**: Not Active (Inactive users)
-- **Level 1**: Basic User
-- **Level 2**: Super User (Can access Database)
-- **Level 3**: Moderator (Can manage users)
-- **Level 4**: Super Moderator (Can access logs)
-- **Level 5**: Admin (Full access)
+-   **Level 0**: Not Active (user account is disabled)
+-   **Level 1**: Basic User (can view sessions)
+-   **Level 2**: Super User (can view/create sessions and manage devices/tracks)
+-   **Level 3**: Moderator (can manage users)
+-   **Level 4**: Super Moderator (can view system logs)
+-   **Level 5**: Admin (full access)
 
-## Frontend-Backend Integration
+## API Integration
 
-This application is designed to communicate with a backend API server. The API endpoints include:
+This frontend application is designed to communicate with a corresponding backend API. The API handles authentication, data storage, and business logic. Key endpoint categories include:
 
-- Authentication: `/login`, `/logout`, `/id`
-- User management: `/get_users`, `/get_user/:id`, `/edit_user/:id`, `/add_user`
-- Settings: `/change_theme`, `/change_user_details`, `/change_password`
-- Analytics: `/get_logs`, `/get_usage`, `/delete_log/:id`, `/delete_all_logs`
+-   **Authentication**: `/login`, `/logout`, `/id`
+-   **User Management**: `/get_users`, `/get_user/:id`, `/edit_user/:id`, `/add_user`
+-   **Session Management**: `/session`, `/live_session`, `/track`
+-   **Settings**: `/change_theme`, `/change_user_details`, `/change_password`
+-   **Analytics**: `/get_logs`, `/get_usage`
 
-## Browser Compatibility
+## Contributing
 
-The application is designed to work with modern browsers that support ES6+ features.
+Contributions are welcome! Please feel free to submit a pull request or open an issue.
+
+1.  Fork the Project
+2.  Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3.  Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4.  Push to the Branch (`git push origin feature/AmazingFeature`)
+5.  Open a Pull Request
 
 ## License
 
-See the Ubuntu font license in `public/fonts/Ubuntu/UFL.txt` for font usage rights.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+The Ubuntu font used in this project is licensed under the Ubuntu Font Licence - see `public/fonts/Ubuntu/UFL.txt` for details.

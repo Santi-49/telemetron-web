@@ -26,6 +26,14 @@ import Usage from "./pages/core/Usage/Usage.jsx";
 import { ThemeContext } from "./components/ThemeContext";
 import { CookieConsentProvider } from "./components/CookieConsent/CookieConsent";
 
+/**
+ * The root component of the application.
+ * It sets up the main routing structure, including public routes and protected routes
+ * that are nested within a layout containing the `Sidebar`. It also initializes
+ * the global theme, flash messages, and cookie consent providers.
+ *
+ * @returns {React.ReactElement} The main App component.
+ */
 export default function App() {
   const { theme, setTheme, toggleTheme } = useContext(ThemeContext);
   const { messages, setMessages, addMessage } = useContext(MessageContext);

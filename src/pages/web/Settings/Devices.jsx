@@ -7,6 +7,14 @@ import { AuthContext } from "components/Auth/AuthContext.jsx";
 import PopUp from "components/PopUp/PopUp.jsx";
 import { useLoading } from 'components/LoadingContext';
 
+/**
+ * A page component for managing registered devices.
+ * It fetches and displays a list of devices in a table. For users with
+ * sufficient permissions (level > 2), it provides an "Update" button
+ * that triggers an API call to refresh or update the device list from the source.
+ *
+ * @returns {React.ReactElement} The Devices management page component.
+ */
 export default function Devices() {
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();

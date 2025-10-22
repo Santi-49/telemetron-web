@@ -1,5 +1,25 @@
 import { set } from "date-fns";
 
+/**
+ * A component that renders a set of filter controls for the Usage Dashboard.
+ * It includes dropdowns to filter by specific actions or users, buttons to
+ * select a time interval (Day, Week, Month, All), and a switch to toggle
+ * the "unique users" view. This component manages the UI for these filters
+ * and communicates the selected filter states back to the parent `Usage` component.
+ *
+ * @param {object} props - The component props.
+ * @param {boolean} props.actionsActive - State indicating whether the "Actions" view is active.
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} props.setActionsActive - State setter for the active view.
+ * @param {boolean} props.uniqueUsers - State for the "Unique users" toggle.
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} props.setUniqueUsers - State setter for the "Unique users" toggle.
+ * @param {object} props.selectedActions - State object for which actions are selected for filtering.
+ * @param {React.Dispatch<React.SetStateAction<object>>} props.setSelectedActions - State setter for the selected actions.
+ * @param {object} props.selectedUsers - State object for which users are selected for filtering.
+ * @param {React.Dispatch<React.SetStateAction<object>>} props.setSelectedUsers - State setter for the selected users.
+ * @param {string} props.interval - The currently selected time interval ('Day', 'Week', 'Month', 'All').
+ * @param {React.Dispatch<React.SetStateAction<string>>} props.setInterval - State setter for the time interval.
+ * @returns {React.ReactElement} The UsageFilters component.
+ */
 export default function UsageFilters({
   actionsActive,
   setActionsActive,

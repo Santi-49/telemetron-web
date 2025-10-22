@@ -2,6 +2,12 @@ import React from "react";
 import { Link } from "react-router-dom";
 import "./styles/Policy.css";
 
+/**
+ * A static page component that displays the application's cookie policy.
+ * It details the types of cookies used, their purpose, and how users can manage their preferences.
+ *
+ * @returns {React.ReactElement} The CookiePolicy page component.
+ */
 export default function CookiePolicy() {
   // Current date will be used to show when the policy was last updated
   const lastUpdated = "May 8, 2025";

@@ -10,6 +10,18 @@ import { GridStack, GridStackOptions, GridStackWidget } from "gridstack";
 import { GridStackRenderContext } from "./grid-stack-render-context";
 import isEqual from "react-fast-compare";
 
+/**
+ * A provider component responsible for rendering the GridStack container and its widgets.
+ * It initializes the GridStack instance, manages the DOM container for the grid,
+ * and uses `GridStackRenderContext` to make widget containers accessible to `GridStackRender`.
+ * This allows React components to be portaled into the GridStack-managed DOM structure.
+ * It also handles re-initializing the grid if the `initialOptions` prop changes.
+ * @internal
+ *
+ * @param {object} props - The component props.
+ * @param {React.ReactNode} props.children - Child components, typically `GridStackRender`, that will be rendered once the grid is initialized.
+ * @returns {React.ReactElement} The `GridStackRenderProvider` component.
+ */
 export function GridStackRenderProvider({ children }: PropsWithChildren) {
   const {
     _gridStack: { value: gridStack, set: setGridStack },

@@ -1,3 +1,11 @@
+/**
+ * Processes a raw track data object and transforms it into a format suitable for the Map component.
+ * It calculates the center of the track, creates polylines for the main track path and each checkpoint,
+ * and generates a central waypoint.
+ *
+ * @param {object} track - The track data object, containing `points`, `track.name`, and `checkpoints`.
+ * @returns {{center: [number, number], polylines: Array<object>, waypoints: Array<object>}} An object containing the center coordinates, an array of polylines, and an array of waypoints for the map.
+ */
 const getMapData = (track) => {
     if (!track.points) return { center: [0, 0], polylines: [], waypoints: [] };
 
@@ -40,6 +48,13 @@ const getMapData = (track) => {
     return { center, polylines, waypoints };
   };
 
+/**
+ * Returns a specific hex color code based on the type of a checkpoint.
+ * This is used for consistent color-coding of checkpoints on the map.
+ *
+ * @param {string} type - The type of the checkpoint (e.g., 'start', 'finish', 'sector').
+ * @returns {string} The corresponding hex color code.
+ */
 const getCheckpointColor = (type) => {
 const colors = {
     start: "#00ff00", // Green
