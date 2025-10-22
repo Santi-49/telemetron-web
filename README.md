@@ -1,7 +1,5 @@
 # Telemetron Web (V1.1)
 
-![Telemetron](./public/ima/icon-light.png)
-
 Telemetron is a comprehensive, real-time telemetry tracking and analysis platform built with React. This web application is designed for motorsport teams, cyclists, runners, and other sports enthusiasts to analyze performance data both during live sessions and post-event.
 
 > **Note**: This is V1.1 of the project and is designed to work specifically with V1.1 of the Flask backend API, available at:
