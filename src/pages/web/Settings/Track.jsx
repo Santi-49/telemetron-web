@@ -9,6 +9,14 @@ import Table from "components/Table/Table.jsx";
 import { useLoading } from "components/LoadingContext";
 import { getMapData, getCheckpointColor } from "./track.js";
 
+/**
+ * A page component for viewing the detailed information of a specific track.
+ * It fetches track data based on the ID from the URL and displays the track's path,
+ * checkpoints, and sectors on an interactive map and in tables. Users can also
+ * download the track's raw data in JSON format or its GPX trace.
+ *
+ * @returns {React.ReactElement} The Track details page component.
+ */
 export default function Track({}) {
   const { id } = useParams();
   const { addMessage } = useContext(MessageContext);

@@ -11,14 +11,25 @@ import e from 'cors';
 // Add a global variable to store addMessage
 let globalAddMessage = null;
 
-// Function to set the global addMessage
+/**
+ * Sets a global function for displaying messages to the user.
+ * This is used to allow the API layer to trigger UI messages.
+ * @param {function} addMessage - The function to be called for displaying messages.
+ * It should accept an object with 'type' and 'text' properties.
+ */
 export const setGlobalAddMessage = (addMessage) => {
     globalAddMessage = addMessage;
 };
 
 // Improvements for src/api/api.js
 
-// 1. Use a more robust error handling system
+/**
+ * Handles API errors in a standardized way.
+ * Logs the error and returns a structured error response.
+ * @param {Error} error - The error object caught from an API call.
+ * @param {string} endpoint - The API endpoint where the error occurred.
+ * @returns {object} An object representing the error response.
+ */
 const handleApiError = (error, endpoint) => {
     console.error(`Error in ${endpoint}:`, error);
     if (!error.response) {
@@ -36,7 +47,10 @@ const api = axios.create({
     timeout: 30000 // 10 second timeout
 });
 
-// Export cache management function for external use
+/**
+ * Clears the entire API response cache.
+ * This is an alias for the `clearAllCache` function from `cache.js`.
+ */
 export const clearApiCache = clearAllCache;
 
 // Add a request interceptor to include the token in the headers
@@ -127,6 +141,11 @@ api.interceptors.response.use(async response => {
     return Promise.reject(error);
 });
 
+/**
+ * Performs a GET request to the specified endpoint.
+ * @param {string} endpoint - The API endpoint to send the GET request to.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 const getData = async (endpoint) => {
     try {
         const response = await api.get(endpoint);
@@ -136,6 +155,12 @@ const getData = async (endpoint) => {
     }
 };
 
+/**
+ * Performs a PUT request to the specified endpoint.
+ * @param {string} endpoint - The API endpoint to send the PUT request to.
+ * @param {object} payload - The data to send in the request body.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 const putData = async (endpoint, payload) => {
     try {
         return await api.put(endpoint, payload);
@@ -144,6 +169,12 @@ const putData = async (endpoint, payload) => {
     }
 };
 
+/**
+ * Performs a POST request to the specified endpoint.
+ * @param {string} endpoint - The API endpoint to send the POST request to.
+ * @param {object} payload - The data to send in the request body.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 const postData = async (endpoint, payload) => {
     try {
         return await api.post(endpoint, payload);
@@ -153,6 +184,11 @@ const postData = async (endpoint, payload) => {
     }
 };
 
+/**
+ * Performs a DELETE request to the specified endpoint.
+ * @param {string} endpoint - The API endpoint to send the DELETE request to.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 const deleteData = async (endpoint) => {
     try {
         return await api.delete(endpoint);
@@ -162,6 +198,11 @@ const deleteData = async (endpoint) => {
     }
 };
 
+/**
+ * Logs in a user.
+ * @param {object} data - The user's login credentials.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const login = async (data) => {
     console.log("Login data: ", data);
     const response = await postData('/login', data);
@@ -174,6 +215,10 @@ export const login = async (data) => {
     return response;
 };
 
+/**
+ * Fetches the current user's identity.
+ * @returns {Promise<object|null>} A promise that resolves with the user object, or null if not found.
+ */
 export const identity = async () => {
     const response = await getData('/id');
     if (response && response.data && response.data.user) {
@@ -183,6 +228,10 @@ export const identity = async () => {
     }
 };
 
+/**
+ * Logs out the current user.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const logout = async () => {
     try {
         const response = await api.post('/logout');
@@ -205,6 +254,11 @@ export const logout = async () => {
     }
 };
 
+/**
+ * Changes the theme for the current user.
+ * @param {object} data - The theme data to be saved.
+ * @returns {Promise<object|null>} A promise that resolves with the updated user object, or null on failure.
+ */
 export const changeTheme = async (data) => {
     const response = await postData('/change_theme', data);
     if (response && response.request && response.request.status === 200) {
@@ -214,81 +268,156 @@ export const changeTheme = async (data) => {
     }
 };
 
+/**
+ * Edits the details of the current user.
+ * @param {object} data - The user details to be updated.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const editDetails = async (data) => {
     const response = await postData('/change_user_details', data);
     return response;
 };
 
+/**
+ * Changes the password for the current user.
+ * @param {object} data - The new password data.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const changePassword = async (data) => {
     const response = await postData('/change_password', data);
     return response;
 };
 
+/**
+ * Fetches a list of all users.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the list of users.
+ */
 export const getUsers = async () => {
     const response = await getData('/get_users');
     return response;
 };
 
+/**
+ * Fetches a single user by their ID.
+ * @param {string} id - The ID of the user to fetch.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the user data.
+ */
 export const getUser = async (id) => {
     const response = await getData('/get_user/' + id);
     return response;
 };
 
+/**
+ * Edits a user's details.
+ * @param {string} id - The ID of the user to edit.
+ * @param {object} data - The updated user data.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const editUser = async (id, data) => {
     const response = await postData('/edit_user/' + id, data);
     return response;
 };
 
+/**
+ * Adds a new user.
+ * @param {object} data - The data for the new user.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const addUser = async (data) => {
     const response = await postData('/add_user', data);
     return response;
 };
 
+/**
+ * Fetches all logs.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the logs.
+ */
 export const getLogs = async () => {
     const response = await getData('/get_logs');
     return response;
 };
 
+/**
+ * Deletes a single log by its ID.
+ * @param {string} id - The ID of the log to delete.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const deleteLog = async (id) => {
     const response = await deleteData('/delete_log/' + id);
     return response;
 };
 
+/**
+ * Deletes all logs.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const deleteAllLogs = async () => {
     const response = await deleteData('/delete_all_logs');
     return response;
 };
 
+/**
+ * Fetches usage statistics.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing usage data.
+ */
 export const getUsage = async () => {
     const response = await getData('/get_usage');
     return response;
 };
 
+/**
+ * Fetches a list of all devices.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the list of devices.
+ */
 export const getDevices = async () => {
     const response = await getData('/device');
     return response;
 };
 
+/**
+ * Updates devices.
+ * @param {object} data - The data for the devices to be updated.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const updateDevices = async (data) => {
     const response = await putData('/device', data);
     return response;
 };
 
+/**
+ * Fetches a list of all tracks.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the list of tracks.
+ */
 export const getTracks = async () => {
     const response = await getData('/track');
     return response;
 };
 
+/**
+ * Deletes a track by its ID.
+ * @param {string} id - The ID of the track to delete.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const deleteTrack = async (id) => {
     const response = await deleteData('/track/' + id);
     return response;
 };
 
+/**
+ * Fetches a single track by its ID.
+ * @param {string} id - The ID of the track to fetch.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the track data.
+ */
 export const getTrack = async (id) => {
     const response = await getData('/track/' + id);
     return response;
 };
 
+/**
+ * Fetches the GPX file for a track.
+ * @param {string} id - The ID of the track to fetch the GPX file for.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the GPX file.
+ */
 export const getTrackGPX = async (id) => {
     try {
         const response = await api.get(`/track/${id}?file=true`);
@@ -299,6 +428,12 @@ export const getTrackGPX = async (id) => {
     }
 };
 
+/**
+ * Creates a new track.
+ * @param {object} track - The track data.
+ * @param {File} file - The GPX file for the track.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const postTrack = async (track, file) => {
     const formData = new FormData();
     formData.append('name', track.name);
@@ -323,41 +458,84 @@ export const postTrack = async (track, file) => {
     }
 };
 
+/**
+ * Fetches a list of all sessions.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the list of sessions.
+ */
 export const getSessions = async () => {
     const response = await getData('/session');
     return response;
 };
 
+/**
+ * Fetches a single session by its ID.
+ * @param {string} id - The ID of the session to fetch.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the session data.
+ */
 export const getSession = async (id) => {
     const response = await getData('/session/' + id);
     return response;
 };
 
+/**
+ * Creates a new session.
+ * @param {object} data - The data for the new session.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const createSession = async (data) => {
     const response = await postData('/session', data);
     return response;
 };
 
+/**
+ * Creates a new live session.
+ * @param {object} data - The data for the new live session.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const createLiveSession = async (data) => {
     const response = await postData('/live_session', data);
     return response;
 };
 
+/**
+ * Deletes a session by its ID.
+ * @param {string} id - The ID of the session to delete.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const deleteSession = async (id) => {
     const response = await deleteData('/session/' + id);
     return response;
 };
 
+/**
+ * Fetches the current live session.
+ * @returns {Promise<object>} A promise that resolves with the response from the API containing the live session data.
+ */
 export const getLiveSession = async () => {
     const response = await getData('/live_session');
     return response;
 };
 
+/**
+ * Updates the current live session.
+ * @param {object} data - The data to update the live session with.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const putLiveSession = async (data) => {
     const response = await putData('/live_session', data);
     return response;
 };
 
+/**
+ * Connects to the live stream for real-time updates.
+ * @param {function} updateSession - Callback function to update the session state.
+ * @param {function} setSession - Callback function to set the session state.
+ * @param {object} session - The current session object.
+ * @param {function} addMessage - Callback function to display messages to the user.
+ * @param {function} setLiveData - Callback function to set live data.
+ * @param {function} onError - Callback function to handle errors.
+ * @returns {function} A function to disconnect from the event stream.
+ */
 export const connectStream = (updateSession, setSession, session, addMessage, setLiveData, onError) => {
     const eventSource = new EventSource(import.meta.env.VITE_API_URL + '/live_stream');
 
@@ -384,6 +562,10 @@ export const connectStream = (updateSession, setSession, session, addMessage, se
     };
 };
 
+/**
+ * Deletes the current live session.
+ * @returns {Promise<object>} A promise that resolves with the response from the API.
+ */
 export const deleteLiveSession = async () => {
     const response = await deleteData('/live_session');
     return response;

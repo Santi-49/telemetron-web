@@ -10,6 +10,16 @@ import { useLoading } from "components/LoadingContext";
 import { is } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
 
+/**
+ * A page component for creating a new telemetry session.
+ * It provides a form where users can name a session, select one or more devices,
+ * choose a track, and specify a time range. The component also supports creating
+ * a "live" session, which starts immediately. It fetches necessary data like
+ * devices and tracks from the API and handles the form submission to create
+ * the session via the backend.
+ *
+ * @returns {React.ReactElement} The New Session page component.
+ */
 export default function NewSession() {
   const [devices, setDevices] = useState([]);
   const [tracks, setTracks] = useState([]);

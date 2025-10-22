@@ -14,7 +14,10 @@ import {
 import "leaflet/dist/leaflet.css";
 import "./Map.css";
 
-// Utility function to detect mobile devices
+/**
+ * Utility function to detect if the current device is a mobile device based on its user agent string or screen width.
+ * @returns {boolean} `true` if the device is considered mobile, otherwise `false`.
+ */
 const isMobileDevice = () => {
   return (
     /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
@@ -36,7 +39,16 @@ L.Marker.prototype.options.icon = DefaultIcon;
 
 const { BaseLayer } = LayersControl;
 
-// Map Control Handler Component
+/**
+ * A component that handles map interactions based on user input.
+ * On desktop, it enables map dragging and zooming only when the Ctrl key is pressed.
+ * On mobile, it enables interactions when a toggle is activated.
+ *
+ * @param {object} props - The component props.
+ * @param {(isActive: boolean) => void} props.onCtrlStateChange - Callback to notify the parent component of the interaction state change.
+ * @param {boolean} props.mobileToggleActive - Flag indicating if map interactions are enabled on mobile.
+ * @returns {null} This component does not render any output.
+ */
 function MapControlHandler({ onCtrlStateChange, mobileToggleActive }) {
   const map = useMap();
 
@@ -129,7 +141,17 @@ function MapControlHandler({ onCtrlStateChange, mobileToggleActive }) {
   return null;
 }
 
-// Map Auto Fit Component
+/**
+ * A component that automatically adjusts the map's viewport to fit all provided waypoints and polylines.
+ *
+ * @param {object} props - The component props.
+ * @param {Array<object>} props.waypoints - An array of waypoint objects to be included in the bounds.
+ * @param {Array<object>} props.polylines - An array of polyline objects to be included in the bounds.
+ * @param {boolean} props.autoFit - If true, the map will continuously auto-fit as data changes.
+ * @param {boolean} props.onLoadAutoFit - If true, the map will only auto-fit on its initial load.
+ * @param {Array<number>} props.padding - The padding (in pixels) to apply around the calculated bounds.
+ * @returns {null} This component does not render any output.
+ */
 function MapAutoFit({ waypoints, polylines, autoFit, padding, onLoadAutoFit }) {
   const map = useMap();
   const initialFitDoneRef = useRef(false);
@@ -186,7 +208,15 @@ function MapAutoFit({ waypoints, polylines, autoFit, padding, onLoadAutoFit }) {
 
 
 
-// Map Click Handler Component
+/**
+ * A component that captures click events on the map.
+ * It is only active when `isClickMode` is true.
+ *
+ * @param {object} props - The component props.
+ * @param {(latlng: L.LatLng) => void} props.onMapClick - Callback function executed when the map is clicked in click mode.
+ * @param {boolean} props.isClickMode - Flag to enable or disable the map click handler.
+ * @returns {null} This component does not render any output.
+ */
 function MapClickHandler({ onMapClick, isClickMode }) {
   const map = useMapEvents({
     click: (e) => {
@@ -204,6 +234,22 @@ function MapClickHandler({ onMapClick, isClickMode }) {
   return null;
 }
 
+/**
+ * The main Map component that renders a Leaflet map with various features.
+ * It includes waypoints, polylines, different tile layers, and custom interaction controls.
+ *
+ * @param {object} props - The component props.
+ * @param {Array<number>} props.center - The initial center of the map as `[latitude, longitude]`.
+ * @param {Array<object>} props.polylines - An array of polyline objects to be drawn on the map.
+ * @param {Array<object>} props.waypoints - An array of waypoint objects (markers) to be placed on the map.
+ * @param {number} [props.zoom=16] - The initial zoom level of the map.
+ * @param {(latlng: L.LatLng) => void} [props.onMapClick] - Callback for when the map is clicked in `isClickMode`.
+ * @param {boolean} [props.isClickMode=false] - If true, enables a mode where map clicks are captured.
+ * @param {boolean} [props.autoFit=true] - If true, automatically fits the map to show all waypoints and polylines.
+ * @param {boolean} [props.onLoadAutoFit=false] - If true, auto-fit only occurs on the initial load.
+ * @param {Array<number>} [props.fitPadding=[50, 50]] - Padding for the auto-fit functionality.
+ * @returns {React.ReactElement} The Map component.
+ */
 export default function Map({
   center,
   polylines,

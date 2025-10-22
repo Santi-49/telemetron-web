@@ -2,6 +2,16 @@ import React, { useContext, useRef, useEffect, useState, use } from "react";
 import { DataContext } from "components/DataContext.jsx";
 import "./StatItem.css";
 
+/**
+ * A component that displays a single statistic, consisting of a title and a numerical value.
+ * It retrieves its data from the `DataContext` using a provided `data_id`.
+ * The component features a count-up/down animation for the value and dynamically
+ * adjusts the font size of both the title and the value to fit within the component's container.
+ *
+ * @param {object} props - The component props.
+ * @param {string} props.data_id - The identifier used to look up the specific stat's data (title and value) from the `statItemData` object in the `DataContext`.
+ * @returns {React.ReactElement} The StatItem component.
+ */
 export default function StatItem({ data_id }) {
   const statItemData = useContext(DataContext).statItemData;
   const containerRef = useRef(null);

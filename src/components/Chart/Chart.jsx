@@ -5,7 +5,16 @@ import { ThemeContext } from "components/ThemeContext";
 import { useGridStackContext } from "~/libs/gridstack-react/index.ts";
 import { DataContext } from "../DataContext.jsx";
 
-// Use memo to prevent unnecessary re-renders
+/**
+ * A memoized component that renders a CanvasJS column chart.
+ * The chart displays statistical data and is theme-aware.
+ * It can receive data directly via props or consume it from `DataContext`.
+ * The component is designed to be resizable within a GridStack layout.
+ *
+ * @param {object} props - The component props.
+ * @param {Array<object>} [props.data] - An array of data points for the chart. If not provided, data is sourced from `DataContext`.
+ * @returns {React.ReactElement} The Chart component.
+ */
 const Chart = memo(({ data }) => {
   const chartRef = useRef(null);
   const { theme } = useContext(ThemeContext);

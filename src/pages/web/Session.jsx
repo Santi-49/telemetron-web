@@ -22,6 +22,16 @@ import {
 } from "./Settings/track.js";
 import e from "cors";
 
+/**
+ * A comprehensive dashboard page for viewing and analyzing a specific telemetry session.
+ * It fetches detailed session data, including laps and track information, based on the session ID
+ * from the URL. The page features a customizable GridStack layout that includes a filterable
+ * table of laps, a lap time plot, a speed vs. distance plot, and an interactive map showing
+ * the track and selected lap traces. Users can select laps to compare them visually.
+ * The layout of the dashboard can be edited, saved, and reset by the user.
+ *
+ * @returns {React.ReactElement} The Session analysis page component.
+ */
 export default function Session() {
   const { id } = useParams();
   const [session, setSession] = useState(null);

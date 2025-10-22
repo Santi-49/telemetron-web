@@ -12,6 +12,13 @@ NProgress.configure({
 
 const LoadingContext = createContext();
 
+/**
+ * Provides a loading state context to the application.
+ * It uses NProgress to display a progress bar when loading operations are active.
+ * @param {object} props - The component props.
+ * @param {React.ReactNode} props.children - The child components to be wrapped by the provider.
+ * @returns {React.ReactElement} The LoadingProvider component.
+ */
 export function LoadingProvider({ children }) {
   const [count, setCount] = useState(0);
 
@@ -33,6 +40,11 @@ export function LoadingProvider({ children }) {
   );
 }
 
+/**
+ * Custom hook for accessing the loading context.
+ * Provides `start` and `stop` functions to control the loading indicator.
+ * @returns {{start: function, stop: function}} An object with functions to control the loading state.
+ */
 export function useLoading() {
   return useContext(LoadingContext);
 }

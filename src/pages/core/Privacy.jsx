@@ -2,6 +2,13 @@ import React from "react";
 import { Link } from "react-router-dom";
 import "./styles/Policy.css";
 
+/**
+ * A static page component that displays the application's privacy policy.
+ * It outlines the types of data collected, how it's used, user rights under GDPR,
+ * and other legal information.
+ *
+ * @returns {React.ReactElement} The Privacy page component.
+ */
 export default function Privacy() {
   // Current date will be used to show when the policy was last updated
   const lastUpdated = "May 8, 2025";

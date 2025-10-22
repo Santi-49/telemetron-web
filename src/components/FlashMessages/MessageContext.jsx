@@ -1,7 +1,34 @@
 import React, { createContext, useState, useRef, useEffect } from "react";
 
+/**
+ * @typedef {object} Message
+ * @property {number} id - A unique identifier for the message.
+ * @property {'success' | 'info' | 'warning' | 'danger'} type - The type of the message, which determines its appearance.
+ * @property {string} text - The content of the message.
+ */
+
+/**
+ * @typedef {object} MessageContextType
+ * @property {Message[]} messages - The array of currently active messages.
+ * @property {(message: Omit<Message, 'id'>) => void} addMessage - Function to add a new message.
+ * @property {(id: number) => void} removeMessage - Function to remove a message by its ID.
+ * @property {Set<number>} fadingMessages - A set of message IDs that are currently in the process of fading out.
+ */
+
+/**
+ * React context for managing flash messages.
+ * @type {React.Context<MessageContextType>}
+ */
 const MessageContext = createContext();
 
+/**
+ * Provides the message state and functions to the application.
+ * It handles adding, automatically removing, and manually removing flash messages with fade-out animations.
+ *
+ * @param {object} props - The component props.
+ * @param {React.ReactNode} props.children - The child components to be wrapped by the provider.
+ * @returns {React.ReactElement} The MessageProvider component.
+ */
 const MessageProvider = ({ children }) => {
   const [messages, setMessages] = useState([]);
   const [fadingMessages, setFadingMessages] = useState(new Set()); // Use Set for efficient add/delete

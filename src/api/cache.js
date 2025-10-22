@@ -5,17 +5,21 @@ const CACHE_NAME = 'telemetron-api-cache';
 const LOCALSTORAGE_PREFIX = 'api_cache_';
 
 /**
- * Checks if Cache API is supported in the current environment
- * @returns {boolean} True if Cache API is supported
+ * Checks if the Cache API is supported in the current browser environment.
+ * @returns {boolean} Returns `true` if the Cache API is supported, otherwise `false`.
  */
 export const isCacheSupported = () => {
     return 'caches' in window && window.isSecureContext;
 };
 
 /**
- * Generates a unique cache key for a request
- * @param {Object} config - Axios request config
- * @returns {string} Cache key
+ * Generates a unique cache key for an Axios request configuration.
+ * @param {object} config - The Axios request configuration object.
+ * @param {string} config.baseURL - The base URL of the request.
+ * @param {string} config.url - The URL of the request.
+ * @param {string} config.method - The HTTP method of the request.
+ * @param {object} [config.params] - The URL parameters of the request.
+ * @returns {string} A unique string to be used as a cache key.
  */
 export const generateCacheKey = (config) => {
     const url = config.baseURL + config.url;
@@ -24,9 +28,9 @@ export const generateCacheKey = (config) => {
 };
 
 /**
- * Creates a valid Request object for Cache API
- * @param {string} cacheKey - The cache key
- * @returns {Request} A valid Request object for Cache API
+ * Creates a `Request` object suitable for use with the Cache API from a cache key.
+ * @param {string} cacheKey - The unique cache key generated for the request.
+ * @returns {Request} A `Request` object that can be used for cache matching.
  */
 const createCacheRequest = (cacheKey) => {
     // Extract the URL part from the cache key (remove the method prefix)
@@ -45,9 +49,10 @@ const createCacheRequest = (cacheKey) => {
 };
 
 /**
- * Gets a cached response
- * @param {string} cacheKey - The cache key
- * @returns {Promise<Object|null>} Cached response or null
+ * Retrieves a cached response for a given cache key.
+ * It first tries to use the Cache API and falls back to localStorage if not supported.
+ * @param {string} cacheKey - The cache key for the response to retrieve.
+ * @returns {Promise<object|null>} A promise that resolves to the cached response object (with `data` and `statusCode`) or `null` if not found or expired.
  */
 export const getCachedResponse = async (cacheKey) => {
     try {
@@ -81,12 +86,13 @@ export const getCachedResponse = async (cacheKey) => {
 };
 
 /**
- * Sets a cached response
- * @param {string} cacheKey - The cache key
- * @param {Object} response - The response to cache
- * @param {number} timeoutSeconds - Cache expiry time in seconds
- * @param {number} statusCode - The HTTP status code of the response
- * @returns {Promise<void>}
+ * Stores a response in the cache.
+ * It uses the Cache API if supported, otherwise falls back to localStorage.
+ * @param {string} cacheKey - The unique key to store the response under.
+ * @param {object} response - The response data to be cached.
+ * @param {number} timeoutSeconds - The duration in seconds for which the cache is valid.
+ * @param {number} [statusCode=200] - The HTTP status code of the response.
+ * @returns {Promise<void>} A promise that resolves when the response has been cached.
  */
 export const setCachedResponse = async (cacheKey, response, timeoutSeconds, statusCode = 200) => {
     if (!timeoutSeconds || timeoutSeconds <= 0) {
@@ -119,9 +125,9 @@ export const setCachedResponse = async (cacheKey, response, timeoutSeconds, stat
 };
 
 /**
- * Gets a cached response from localStorage
- * @param {string} cacheKey - The cache key
- * @returns {Object|null} Cached response or null
+ * Retrieves a cached response from localStorage.
+ * @param {string} cacheKey - The cache key for the response to retrieve.
+ * @returns {object|null} The cached response object (with `data` and `statusCode`) or `null` if not found or expired.
  */
 const getLocalStorageCache = (cacheKey) => {
     try {
@@ -144,11 +150,11 @@ const getLocalStorageCache = (cacheKey) => {
 };
 
 /**
- * Sets a cached response in localStorage
- * @param {string} cacheKey - The cache key
- * @param {Object} response - The response to cache
- * @param {number} timeoutSeconds - Cache expiry time in seconds
- * @param {number} statusCode - The HTTP status code of the response
+ * Stores a response in localStorage.
+ * @param {string} cacheKey - The unique key to store the response under.
+ * @param {object} response - The response data to be cached.
+ * @param {number} timeoutSeconds - The duration in seconds for which the cache is valid.
+ * @param {number} [statusCode=200] - The HTTP status code of the response.
  */
 const setLocalStorageCache = (cacheKey, response, timeoutSeconds, statusCode = 200) => {
     try {
@@ -165,8 +171,8 @@ const setLocalStorageCache = (cacheKey, response, timeoutSeconds, statusCode = 2
 };
 
 /**
- * Clears all cached responses
- * @returns {Promise<void>}
+ * Clears all cached API responses from both the Cache API and localStorage.
+ * @returns {Promise<void>} A promise that resolves when all caches have been cleared.
  */
 export const clearAllCache = async () => {
     try {

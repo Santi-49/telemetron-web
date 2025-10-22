@@ -1,6 +1,14 @@
 import React, { useRef } from 'react';
 import ReCAPTCHA from 'react-google-recaptcha';
 
+/**
+ * A component that wraps the `react-google-recaptcha` library to provide
+ * a simple way to integrate Google's reCAPTCHA for user verification.
+ *
+ * @param {object} props - The component props.
+ * @param {(token: string|null) => void} props.onRecaptchaChange - A callback function that is executed when the reCAPTCHA state changes. It receives the verification token on success or `null` on expiration.
+ * @returns {React.ReactElement} The RecaptchaComponent.
+ */
 const RecaptchaComponent = ({ onRecaptchaChange }) => {
   const recaptchaRef = useRef();
 

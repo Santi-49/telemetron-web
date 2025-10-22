@@ -11,6 +11,20 @@ import PopUp from "components/PopUp/PopUp";
 import "./tracks.css";
 import { useNavigate } from "react-router-dom";
 
+/**
+ * A page component for creating and defining new tracks.
+ * It provides an interactive interface where users can:
+ * 1. Upload a GPX file to define the physical path of the track.
+ * 2. View the track path on an interactive map.
+ * 3. Define checkpoints (start, finish, sector, pit-in/out) by clicking on the map.
+ * 4. Manage checkpoints and sectors in tables, including editing names and relationships.
+ * 5. Import a full track definition from a JSON file.
+ * 6. Submit the final track data, including the GPX file, to the server.
+ *
+ * The component includes validation to ensure data integrity before submission.
+ *
+ * @returns {React.ReactElement} The New Track creation page component.
+ */
 export default function NewTrack({}) {
   const { addMessage } = useContext(MessageContext);
   const [track, setTrack] = useState({

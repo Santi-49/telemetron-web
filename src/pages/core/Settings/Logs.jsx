@@ -7,6 +7,15 @@ import { AuthContext } from "components/Auth/AuthContext.jsx";
 import PopUp from "components/PopUp/PopUp.jsx";
 import { useLoading } from 'components/LoadingContext';
 
+/**
+ * A page component for viewing and managing system logs.
+ * It displays log data in a filterable and sortable table. Administrators with
+ * sufficient permissions can delete individual logs or clear all logs, with a
+ * confirmation popup for the latter. The component fetches log data upon
+ * mounting and provides user feedback for all actions.
+ *
+ * @returns {React.ReactElement} The Logs page component.
+ */
 export default function Logs() {
   const { addMessage } = useContext(MessageContext);
   const { start, stop } = useLoading();

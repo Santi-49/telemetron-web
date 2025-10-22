@@ -10,14 +10,47 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { identity, logout } from "../../api/api";
 import { MessageContext } from "../FlashMessages/MessageContext";
 
-// Create contexts
+/**
+ * @typedef {object} User
+ * @property {string} first_name - The user's first name.
+ * @property {string} last_name - The user's last name.
+ * @property {string} email - The user's email address.
+ * @property {string} role - The user's role.
+ * @property {number} permissions - The user's permission level.
+ */
+
+/**
+ * @typedef {object} AuthContextType
+ * @property {User|null} user - The current authenticated user object.
+ * @property {React.Dispatch<React.SetStateAction<User|null>>} setUser - Function to set the user.
+ * @property {() => Promise<User|null>} updateUser - Function to refetch the user's identity.
+ * @property {boolean} isLoading - Whether the authentication state is currently being loaded.
+ * @property {() => void} logoutUser - Function to log the user out.
+ * @property {boolean} isLoggedOut - Flag indicating if the user has been logged out.
+ */
+
+/**
+ * Context for providing authentication loading state.
+ * @type {React.Context<boolean>}
+ */
 const AuthLoadingContext = createContext(true);
+
+/**
+ * Context for providing authentication data and functions.
+ * @type {React.Context<AuthContextType>}
+ */
 const AuthContext = createContext();
 
 // Public routes that don't require authentication
 const publicRoutes = ["/login", "/privacy", "/cookie-policy", "/", "/settings", "/about"];
 
-// Provider component
+/**
+ * Provides authentication state and logic to the application.
+ * It manages the user's session, handles login and logout, and protects routes.
+ * @param {object} props - The component props.
+ * @param {React.ReactNode} props.children - The child components to be wrapped by the provider.
+ * @returns {React.ReactElement} The AuthProvider component.
+ */
 function AuthProvider({ children }) {
   const { addMessage } = useContext(MessageContext);
   const navigate = useNavigate();
@@ -41,7 +74,7 @@ function AuthProvider({ children }) {
         if (!publicRoutes.includes(location.pathname)) {
           console.warn("User not authenticated, redirecting to login");
           // trigger an error to trace the issue
-          const error = new Error("User not authenticated");
+          new Error("User not authenticated");
           navigate("/login");
         }
         return null;
@@ -123,8 +156,17 @@ function AuthProvider({ children }) {
   );
 }
 
-// Custom hooks for consuming the contexts
+/**
+ * Custom hook for accessing the authentication context.
+ * Provides user data and authentication-related functions.
+ * @returns {AuthContextType} The authentication context value.
+ */
 const useAuth = () => useContext(AuthContext);
+
+/**
+ * Custom hook for accessing the authentication loading state.
+ * @returns {boolean} `true` if the authentication state is being loaded, otherwise `false`.
+ */
 const useAuthLoading = () => useContext(AuthLoadingContext);
 
 export { AuthProvider, AuthContext, useAuth, useAuthLoading };

@@ -7,6 +7,17 @@ import { MessageContext } from "components/FlashMessages/MessageContext.jsx";
 import { addUser } from "~/src/api/api.js";
 import { useLoading } from 'components/LoadingContext';
 
+/**
+ * A page component for adding a new user to the system.
+ * It provides a form for administrators to enter the new user's details,
+ * including username, email, permissions, and an initial password.
+ * The component handles form submission, calls the `addUser` API, and provides
+ * feedback to the user upon success or failure. The permissions dropdown is
+ * dynamically filtered based on the logged-in user's own permissions to
+ * prevent privilege escalation.
+ *
+ * @returns {React.ReactElement} The Add User page component.
+ */
 export default function AddUser() {
   const navigate = useNavigate();
   const { start, stop } = useLoading();

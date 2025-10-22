@@ -1,12 +1,14 @@
 import { parseISO, startOfMinute, addMinutes, formatISO } from 'date-fns';
 
 /**
- * Groups and counts events or unique users by a specified time interval.
- * @param {Array} data - Array of event objects with {action, userid, timestamp}.
- * @param {number} intervalMinutes - Time interval in minutes.
- * @param {string} startDate - Start date and time in ISO format.
- * @param {boolean} countUniqueUsers - Whether to count unique users per interval.
- * @returns {Array} - Array of objects with {x, y}.
+ * Groups and counts log events or unique users within specified time intervals.
+ * This function is used to prepare data for time-series charts.
+ *
+ * @param {Array<object>} data - An array of log event objects. Each object must have a `timestamp` and a `user_id` property.
+ * @param {number} intervalMinutes - The size of each time interval in minutes.
+ * @param {string} startDate - The start date and time in ISO format, used as the anchor for creating intervals.
+ * @param {boolean} [countUniqueUsers=false] - If true, the function counts the number of unique user IDs in each interval. If false, it counts the total number of events.
+ * @returns {Array<{x: Date, y: number}>} An array of objects suitable for a chart's dataPoints, where `x` is the start time of the interval and `y` is the count.
  */
 export function groupAndCountEvents(data, intervalMinutes, startDate, countUniqueUsers = false) {
     const start = parseISO(startDate);
